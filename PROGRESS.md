@@ -8,7 +8,8 @@ Last updated: 2026-12-12
 - Task: DF-001 — Project bootstrap
 - Status: In Progress
 - Branch: `feature/DF-001-project-bootstrap`
-- Repository baseline: no local commits; GitHub remote currently cannot be reached from this environment.
+- Repository baseline: the first local commit exists; GitHub remote currently cannot be reached from this environment.
+- Foundation commit: `a00ff4c` (`chore(project): bootstrap DataFlow foundation`).
 
 ## Completed in this work session
 

@@ -6,10 +6,12 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+coverage.xml
 .env
 .env.*
 !.env.example
+node_modules/
 dist/
-build/
 *.egg-info/
+build/
 .DS_Store

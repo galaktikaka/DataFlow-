@@ -1,27 +1,29 @@
-# Architecture
+# System architecture
 
-## Current foundation
+DataFlow starts as a modular monolith. The HTTP adapter calls application use cases, which depend on domain rules and ports. Infrastructure implements external adapters. A worker is planned for ingestion execution.
 
-The repository starts as a Python modular monolith. FastAPI is the HTTP adapter; the initial health route is intentionally small and does not depend on a database. Product behavior and connector boundaries will be added when the MVP requirements are agreed.
+## Design documents
 
-```text
-HTTP client -> FastAPI API -> (future application use cases) -> (future adapters)
-                                                       PostgreSQL / worker / sources
-```
+- [C4 context, container and component views](docs/architecture/c4.md)
+- [Logical ER model](docs/architecture/data-model.md)
+- [API contracts](docs/architecture/api-contracts.md)
+- [Product requirements](docs/product/prd.md)
 
-## Boundaries
+## Module ownership
 
-- `dataflow.api`: HTTP routing and API composition.
-- Future application modules: use cases and orchestration, independent of HTTP.
-- Future domain modules: pipeline and run concepts, without framework imports.
-- Future infrastructure adapters: persistence, source connectors, and job execution.
+| Module | Responsibility |
+| --- | --- |
+| presentation | HTTP routes, validation and response mapping |
+| application | Use cases and interfaces for external dependencies |
+| domain | Framework independent rules and values |
+| infrastructure | PostgreSQL, configuration and external adapters |
+| web | Status page and same-origin health proxy |
 
-The future modules are architectural boundaries, not empty directories; create them alongside real functionality.
+Phase 1 implements only the process and database health adapter and the status page. Product modules and database tables are added with their use cases.
 
-## Runtime shape
+## Decisions
 
-The first version uses one API process. Data processing is expected to run in a separate worker process if confirmed by the product design. PostgreSQL, a queue, and a web dashboard are not part of this foundation commit.
-
-## Decision records
-
-- [ADR 0001: Start with a modular monolith](docs/adr/0001-modular-monolith.md)
+- [Modular monolith](docs/adr/0001-modular-monolith.md)
+- [Foundation stack](docs/adr/0002-foundation-stack.md)
+- [Health contract](docs/adr/0003-health-contract.md)
+- [Module boundaries](docs/adr/0004-module-boundaries.md)

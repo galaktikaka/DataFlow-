@@ -7,10 +7,11 @@ name = "dataflow-portfolio"
 version = "0.1.0"
 description = "A portfolio project for reliable data ingestion and pipeline operations."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.14"
 dependencies = [
   "fastapi==0.115.6",
   "uvicorn[standard]==0.34.0",
+  "asyncpg==0.30.0",
 ]
 
 [project.optional-dependencies]
@@ -42,4 +43,3 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.12"
 mypy_path = "src"
 strict = true
-plugins = []

@@ -18,7 +18,8 @@ async def probe_postgres(database_url: str) -> None:
 
 
 async def readiness(
-    database_url: str | None, probe: DatabaseProbe = probe_postgres
+    database_url: str | None,
+    probe: DatabaseProbe = probe_postgres,
 ) -> tuple[int, dict[str, str]]:
     """Return a safe readiness response without exposing connection details."""
     if not database_url:

@@ -9,7 +9,7 @@ Milestone: System Design & Project Bootstrap. Each task has a reviewable branch 
 | DF-003 Development environment | chore/DF-003-development-environment | Reproducible local services | Compose Lite and Full profiles, Makefile, environment example and runbook |
 | DF-004 Backend foundation | feature/DF-004-backend-foundation | Launch the API process | Liveness and readiness behavior tested with and without PostgreSQL |
 | DF-005 Frontend foundation | feature/DF-005-frontend-foundation | Launch an accessible status page | Page reports API health and handles unavailable API, with automated tests |
-| DF-006 CI pipeline | ci/DF-006-ci-pipeline | Validate the foundation | CI runs backend and frontend checks and validates Compose configuration |
+| DF-006 CI pipeline | chore/DF-006-ci-pipeline | Validate the foundation | CI runs backend and frontend checks and validates Compose configuration |
 
 ## Issue bodies
 

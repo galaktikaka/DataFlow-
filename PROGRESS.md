@@ -1,38 +1,36 @@
 # Progress
 
-Last updated: 2026-12-12
+## Phase 1 — System Design & Project Bootstrap
 
-## Current state
+DF-001 through DF-006 have local implementation commits on stacked task branches. The final branch is `chore/DF-006-ci-pipeline`.
 
-- Milestone: v0.1.0 Foundation
-- Task: DF-001 — Project bootstrap
-- Status: In Progress
-- Branch: `feature/DF-001-project-bootstrap`
-- Repository baseline: the first local commit exists; GitHub remote currently cannot be reached from this environment.
-- Foundation commit: `a00ff4c` (`chore(project): bootstrap DataFlow foundation`).
-
-## Completed in this work session
-
-- Read the supplied engineering instructions.
-- Confirmed the repository has no tracked project files and no existing commit history.
-- Created the local task branch.
-- Added the initial project docs, CI/security workflow definitions, Python package metadata, and the health API with a focused test.
+| Task | State | Evidence |
+| --- | --- | --- |
+| DF-001 | Implemented | Repository conventions, workflow and issue drafts |
+| DF-002 | Implemented | PRD, C4 views, ER model, contracts and ADRs |
+| DF-003 | Implemented | Compose profiles, Makefile and runbook |
+| DF-004 | Implemented | API liveness, readiness and unit tests |
+| DF-005 | Implemented | Status page, proxy and frontend tests |
+| DF-006 | Implemented | Backend, frontend and Compose CI jobs |
 
 ## Verification
 
-- `python3 -m compileall -q src tests`: passed.
-- `pyproject.toml` TOML parse: passed.
-- `git diff --cached --check`: passed.
-- Ruff, mypy, and pytest: blocked because dependencies are not installed and network access to package registries is unavailable.
-- `uv lock --offline`: blocked because required packages are not present in the local uv cache; no lockfile was generated.
+- Compose Lite and Full configuration validation passed locally.
+- Python syntax compilation and three readiness unit tests passed using the available Python 3.14 interpreter.
+- Frontend syntax and whitespace checks and three unit tests passed using Node.js 24.
+- The frontend HTTP integration test requires a local listening socket. This environment returned `EPERM` when binding to 127.0.0.1.
+- Python 3.12/3.13 dependencies and the complete Ruff, mypy and pytest suite could not be installed. The available Python is 3.14 and DNS blocked the Python download.
+- Container builds and clean startup remain unverified. The Lite startup attempt returned permission denied for the Docker socket. Full startup requires the same daemon access.
+- The push of all six task branches failed because `github.com` could not be resolved. No branches or pull requests were published. The issue synchronization attempt stopped before any writes because GitHub CLI is not authenticated.
 
-## Known blockers and open items
+## Decisions and limitations
 
-- DNS/network access to `github.com` failed; remote branches could not be inspected or fetched.
-- The supplied instructions do not define the product's MVP behavior. See open questions in `PROJECT_SPEC.md` before building pipeline features.
+The Python dependency lockfile is not yet generated because the supported interpreter and packages could not be downloaded. Generate and commit `uv.lock` with `uv lock` when registry access is available, then use `uv sync --locked --extra dev` in CI and local setup.
+
+The Phase 1 design chooses a modular monolith, FastAPI, PostgreSQL and a dependency-free Node status server. The product API and database tables are planned only. Readiness checks database connectivity, not schema state.
+
+The pre-existing uncommitted Backend Core work remains in the original worktree on `feature/DF-010-backend-foundation`. Phase 1 is in a separate worktree sharing the same Git repository. The task branches are stacked pending review.
 
 ## Next steps
 
-1. Complete local checks for the foundation.
-2. Confirm the first connector/source-to-destination use case.
-3. Establish `main` and `develop` baselines when the remote is reachable, then merge through a PR.
+Run the complete checks and both Compose profiles on a machine with Python 3.12 or 3.13, a running Docker daemon and registry access. Publish the task branches and create the prepared GitHub milestone and issues when GitHub is reachable. Phase 1 acceptance remains pending until these checks succeed.

@@ -1,44 +1,59 @@
 # DataFlow
 
-DataFlow is a portfolio project for reliable data ingestion and pipeline operations. It is being built as a modular Python application, with a separate worker process planned for data jobs.
+DataFlow is a portfolio project for managing data ingestion pipelines. Phase 1 provides a FastAPI process, a service status page and a reproducible local environment. Product workflows and the worker are planned in the [PRD](docs/product/prd.md).
 
-> **Project status:** Foundation in progress. The initial API health endpoint is implemented. Product requirements for connectors, pipeline definitions, scheduling, and the dashboard are still open; see [PROJECT_SPEC.md](PROJECT_SPEC.md).
+## Start with Docker
 
-## Quick start
+Install Docker with Compose and start the Docker daemon.
 
-Requirements: Python 3.12 or newer and `uv`.
+```bash
+make lite
+```
+
+Open http://127.0.0.1:3000 for the status page and http://127.0.0.1:8000/docs for OpenAPI. The Lite profile does not require PostgreSQL.
+
+```bash
+make down
+make full
+curl http://127.0.0.1:8000/ready
+```
+
+Full mode includes PostgreSQL. Readiness reports the database connection state. The profiles share host ports and should run one at a time. Stop services with `make down`. The database volume is retained.
+
+## Native development
+
+Use Python 3.12 or 3.13, uv and Node.js 24.
 
 ```bash
 uv sync --extra dev
 uv run uvicorn dataflow.api.main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`. Interactive API documentation is at `/docs`, and `GET /health` reports whether the API process is responsive.
+In another terminal run `npm --prefix frontend ci` and `npm --prefix frontend start`.
 
-## Development checks
+## Checks
 
 ```bash
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy src
-uv run pytest
+make check
 ```
+
+The PostgreSQL integration test runs when `DATAFLOW_TEST_DATABASE_URL` points to a dedicated test database. Set `DATAFLOW_HTTP_INTEGRATION=1` to run the frontend HTTP integration test on a machine that permits local sockets.
 
 ## Repository map
 
 ```text
-src/dataflow/api/     HTTP interface
-tests/                Automated tests
-docs/adr/             Architecture decision records
-docs/runbooks/        Local operations guides
-docs/interview/       Portfolio and interview notes
+src/dataflow/api/             HTTP entry point
+src/dataflow/infrastructure/  Dependency adapters
+frontend/                     Status page and Node HTTP server
+tests/                        Backend tests
+docs/                         Product, architecture and operations
 ```
 
 ## Documentation
 
-- [Product requirements](PROJECT_SPEC.md)
+- [Requirements](PROJECT_SPEC.md)
 - [Architecture](ARCHITECTURE.md)
 - [Roadmap](ROADMAP.md)
-- [Current progress](PROGRESS.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security](SECURITY.md)
+- [Progress](PROGRESS.md)
+- [Local development](docs/runbooks/local-development.md)
+- [Git workflow](docs/git-workflow.md)

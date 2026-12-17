@@ -2,11 +2,17 @@ from fastapi.testclient import TestClient
 
 from dataflow.api.main import app
 
-client = TestClient(app)
-
 
 def test_health_endpoint_returns_ok() -> None:
-    response = client.get("/health")
-
+    with TestClient(app) as client:
+        response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_readiness_without_database(monkeypatch) -> None:
+    monkeypatch.delenv("DATAFLOW_DATABASE_URL", raising=False)
+    with TestClient(app) as client:
+        response = client.get("/ready")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "database": "not_configured"}

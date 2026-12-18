@@ -1,0 +1,11 @@
+dataflow:
+  target: local
+  outputs:
+    local:
+      type: clickhouse
+      host: "{{ env_var('DATAFLOW_CLICKHOUSE_HOST') }}"
+      port: 8123
+      user: "{{ env_var('DATAFLOW_CLICKHOUSE_USER') }}"
+      password: "{{ env_var('DATAFLOW_CLICKHOUSE_PASSWORD') }}"
+      schema: dataflow
+      secure: false

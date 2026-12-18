@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DataFlow status</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">DataFlow</p>
+      <h1>Service status</h1>
+      <p class="intro">Check whether the DataFlow API is responding.</p>
+      <section class="card" aria-labelledby="api-heading">
+        <h2 id="api-heading">API health</h2>
+        <p id="status" role="status" aria-live="polite">Checking status…</p>
+        <button id="refresh" type="button">Refresh status</button>
+      </section>
+    </main>
+  </body>
+</html>

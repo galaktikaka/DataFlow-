@@ -7,7 +7,7 @@ Apply these settings manually after the repository's `main` and `develop` branch
 For both `main` and `develop`:
 
 1. Require pull requests before merging.
-2. Require the `quality` CI job and the `codeql` security job when those jobs are available for the target branch.
+2. Require the `backend`, `frontend` and `compose` CI jobs and the `codeql` security job when available for the target branch. Verify the actual check names in GitHub before configuring protection.
 3. Require conversation resolution and prevent force pushes and branch deletion.
 4. Do not require a fixed number of human approvals unless the project has additional reviewers.
 

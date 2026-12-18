@@ -4,6 +4,8 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY pyproject.toml README.md ./
 COPY src ./src
+COPY alembic.ini ./
+COPY alembic ./alembic
 RUN pip install --no-cache-dir . && useradd --system --uid 10001 dataflow
 USER dataflow
 EXPOSE 8000

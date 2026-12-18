@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=30, ge=1, le=90)
     csv_root: str = "./data"
+    postgres_hosts: str = ""
     log_level: str = "INFO"
 
 

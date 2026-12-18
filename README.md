@@ -1,44 +1,43 @@
 # DataFlow
 
-DataFlow is a portfolio project for reliable data ingestion and pipeline operations. It is being built as a modular Python application, with a separate worker process planned for data jobs.
+DataFlow manages data sources, pipeline definitions and run requests. The backend implements identity, workspace RBAC, encrypted source credentials and audit history. The optional Data Engineering profile dispatches runs to Airflow, writes Medallion layers and exposes dbt analytics through the API.
 
-> **Project status:** Foundation in progress. The initial API health endpoint is implemented. Product requirements for connectors, pipeline definitions, scheduling, and the dashboard are still open; see [PROJECT_SPEC.md](PROJECT_SPEC.md).
+## Start with Docker
 
-## Quick start
+Start Docker, copy `.env.example` to `.env` and configure the two keys as described in the [development runbook](docs/runbooks/local-development.md).
 
-Requirements: Python 3.12 or newer and `uv`.
+```bash
+cp .env.example .env
+make full
+curl http://127.0.0.1:8000/ready
+```
+
+Open http://127.0.0.1:8000/docs for the API and http://127.0.0.1:3000 for the status page. Full mode runs migrations at startup. Lite mode provides health endpoints without PostgreSQL.
+
+```bash
+make down
+make lite
+```
+
+## Development
+
+Use Python 3.12 or 3.13, uv and Node.js 24.
 
 ```bash
 uv sync --extra dev
 uv run uvicorn dataflow.api.main:app --reload
-```
-
-The API is available at `http://127.0.0.1:8000`. Interactive API documentation is at `/docs`, and `GET /health` reports whether the API process is responsive.
-
-## Development checks
-
-```bash
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy src
-uv run pytest
-```
-
-## Repository map
-
-```text
-src/dataflow/api/     HTTP interface
-tests/                Automated tests
-docs/adr/             Architecture decision records
-docs/runbooks/        Local operations guides
-docs/interview/       Portfolio and interview notes
+make check
 ```
 
 ## Documentation
 
-- [Product requirements](PROJECT_SPEC.md)
+- [Requirements](PROJECT_SPEC.md)
 - [Architecture](ARCHITECTURE.md)
+- [API contracts](docs/architecture/api-contracts.md)
 - [Roadmap](ROADMAP.md)
-- [Current progress](PROGRESS.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security](SECURITY.md)
+- [Progress](PROGRESS.md)
+- [Git workflow](docs/git-workflow.md)
+- [Data Engineering runbook](docs/data-engineering/local-runbook.md)
+- [Data flow and consistency](docs/data-engineering/data-flow.md)
+- [Data Engineering interview preparation](docs/interview/data-engineering.md)
+- [Backend interview preparation](docs/interview/backend-architecture.md)

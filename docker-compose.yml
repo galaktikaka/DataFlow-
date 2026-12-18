@@ -1,0 +1,81 @@
+name: dataflow
+
+x-api: &api
+  build: .
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+
+x-web: &web
+  build:
+    context: .
+    dockerfile: frontend/Dockerfile
+
+services:
+  api-lite:
+    <<: *api
+    profiles: [lite]
+    ports:
+      - "127.0.0.1:${DATAFLOW_API_PORT:-8000}:8000"
+
+  web-lite:
+    <<: *web
+    profiles: [lite]
+    environment:
+      DATAFLOW_API_URL: http://api-lite:8000
+    ports:
+      - "127.0.0.1:${DATAFLOW_WEB_PORT:-3000}:3000"
+    depends_on:
+      api-lite:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    profiles: [full]
+    environment:
+      POSTGRES_DB: dataflow
+      POSTGRES_USER: dataflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dataflow_local}
+    ports:
+      - "127.0.0.1:${DATAFLOW_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dataflow -d dataflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api-full:
+    <<: *api
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn dataflow.api.main:app --host 0.0.0.0 --port 8000"]
+    profiles: [full]
+    environment:
+      DATAFLOW_DATABASE_URL: postgresql+asyncpg://dataflow:${POSTGRES_PASSWORD:-dataflow_local}@db:5432/dataflow
+      DATAFLOW_JWT_SECRET: ${DATAFLOW_JWT_SECRET:-}
+      DATAFLOW_CREDENTIAL_ENCRYPTION_KEY: ${DATAFLOW_CREDENTIAL_ENCRYPTION_KEY:-}
+      DATAFLOW_POSTGRES_HOSTS: ${DATAFLOW_POSTGRES_HOSTS:-}
+      DATAFLOW_CSV_ROOT: /data/sources
+    volumes:
+      - ./data:/data/sources:ro
+    ports:
+      - "127.0.0.1:${DATAFLOW_API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web-full:
+    <<: *web
+    profiles: [full]
+    environment:
+      DATAFLOW_API_URL: http://api-full:8000
+    ports:
+      - "127.0.0.1:${DATAFLOW_WEB_PORT:-3000}:3000"
+    depends_on:
+      api-full:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

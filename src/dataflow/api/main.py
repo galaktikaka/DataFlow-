@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, Response
 from dataflow.infrastructure.logging import configure_logging
 from dataflow.infrastructure.readiness import database_ready
 from dataflow.infrastructure.settings import get_settings
+from dataflow.presentation.auth import router as auth_router
 from dataflow.presentation.errors import error_response, install_error_handlers
 from fastapi.responses import JSONResponse
 
@@ -16,6 +17,7 @@ configure_logging(get_settings().log_level)
 logger = logging.getLogger("dataflow.http")
 app = FastAPI(title="DataFlow API", version="0.2.0")
 install_error_handlers(app)
+app.include_router(auth_router)
 
 
 @app.middleware("http")

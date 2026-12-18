@@ -81,6 +81,14 @@
       "goal": "Record workspace mutations in the same PostgreSQL transaction as the mutation.",
       "acceptance": "- Workspace creation, membership changes, source and pipeline creation, and run creation or cancellation have audit entries.\n- Replayed run requests do not create duplicate audit entries.\n- Only workspace managers can read paginated audit history.\n- Entries contain identifiers and request IDs without credentials or request bodies.",
       "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-021",
+      "title": "Security contract tests",
+      "branch": "test/DF-021-security-contract-tests",
+      "goal": "Verify real security adapters and safe HTTP errors.",
+      "acceptance": "JWT, Fernet, Argon2 and HTTP error redaction tests pass.",
+      "tests": "Run make backend-check."
     }
   ]
 }

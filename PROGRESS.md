@@ -14,9 +14,9 @@ DF-010 through DF-019 are implemented on stacked local task branches. See the [t
 - Two PostgreSQL tests were skipped without a dedicated test database.
 - Alembic generated the upgrade SQL successfully in offline mode.
 - Compose Lite and Full configuration validation passed.
-- The user reported successful image builds and PostgreSQL startup, followed by API startup failure. The API import error caused by a class method shadowing the built-in list type has since been fixed. The API now imports successfully.
+- The API import error caused by a class method shadowing the built-in list type was fixed. The user subsequently reported healthy API and PostgreSQL containers.
 - Docker socket access is denied in the agent environment. Full startup and live migration verification remain pending on the user's machine.
-- The last push attempt failed on GitHub DNS. The provided login transcript shows the browser login was interrupted. Publication and PR creation remain pending.
+- The user reported successful GitHub login on the Mac. The agent environment cannot resolve GitHub or validate its token. Publication and PR creation remain unverified.
 
 ## Governance follow-up
 
@@ -25,6 +25,10 @@ DF-020 is in progress on `chore/DF-020-engineering-governance`, based on the unm
 The user reported healthy API and PostgreSQL containers and a successful GitHub login on the Mac. The agent environment still reports an invalid GitHub token, DNS failure and denied Docker socket access. No remote publication was verified.
 
 Reproduce local checks with `make backend-check`, `make compose-check` and `make frontend-check`. Run the PostgreSQL integration suite as described in the local development runbook.
+
+## Security contract checks
+
+DF-021 adds real JWT, Fernet, Argon2 and HTTP error tests on `test/DF-021-security-contract-tests`. Ruff and mypy passed. Pytest reported 25 passed and 2 skipped. The skipped tests require a dedicated PostgreSQL database. Docker access and GitHub fetch remain blocked in the agent environment.
 
 ## Acceptance
 

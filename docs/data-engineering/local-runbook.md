@@ -21,7 +21,7 @@ docker compose -f docker-compose.yml -f compose.engineering.yml \
 curl --fail http://127.0.0.1:8000/ready
 ~~~
 
-Open [API docs](http://127.0.0.1:8000/docs), [Airflow](http://127.0.0.1:8080) or [MinIO](http://127.0.0.1:9001). Airflow's local user is `dataflow` with `DATAFLOW_AIRFLOW_PASSWORD` or the local default `dataflow_local`. The DAG must be visible and unpaused. Inspect scheduler and API logs if it is missing. The first image build downloads dependencies.
+Open [API docs](http://127.0.0.1:8000/docs), [Airflow](http://127.0.0.1:8080) or [MinIO](http://127.0.0.1:9001). Airflow's local user is `dataflow` with `DATAFLOW_AIRFLOW_PASSWORD` or the local default `dataflow_local`. The DAG must be visible and unpaused. Inspect scheduler and API logs if it is missing. The first image build downloads dependencies. MinIO is built locally from the pinned upstream Go release because the previous Docker Hub tag could not be pulled. The first compilation can take several minutes.
 
 ## Generate and execute
 

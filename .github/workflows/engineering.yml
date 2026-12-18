@@ -30,8 +30,12 @@ jobs:
       - run: uv sync --locked --extra dev
       - name: Configure disposable local credentials
         run: |
-          echo "DATAFLOW_JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "DATAFLOW_CREDENTIAL_ENCRYPTION_KEY=$(python -c 'import base64,os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" >> "$GITHUB_ENV"
+          jwt="$(openssl rand -hex 32)"
+          encryption="$(python -c 'import base64,os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+          echo "::add-mask::$jwt"
+          echo "::add-mask::$encryption"
+          echo "DATAFLOW_JWT_SECRET=$jwt" >> "$GITHUB_ENV"
+          echo "DATAFLOW_CREDENTIAL_ENCRYPTION_KEY=$encryption" >> "$GITHUB_ENV"
       - name: Start engineering stack
         run: |
           docker compose -f docker-compose.yml -f compose.engineering.yml --profile full --profile engineering up --build -d

@@ -97,6 +97,14 @@
       "goal": "Document data flow, local operation and interview topics.",
       "acceptance": "- Runbook and architecture describe actual guarantees and limitations.",
       "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-034",
+      "title": "MinIO image build",
+      "branch": "fix/DF-034-minio-image-build",
+      "goal": "Restore CI by building the pinned upstream MinIO release.",
+      "acceptance": "- Compose builds MinIO and integration CI passes.\n- Generated CI keys are masked.",
+      "tests": "Run Compose config, build MinIO, and run integration CI."
     }
   ]
 }

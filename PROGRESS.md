@@ -54,3 +54,7 @@ Run the [local runbook](docs/data-engineering/local-runbook.md) and the integrat
 ### Next tasks
 
 Verify the disposable stack, migrations, live service tests and API-to-dbt execution. Publish the task branches in dependency order and open PRs into `develop` when GitHub is available. Do not start the dashboard phase before acceptance.
+
+## CI repair DF-034
+
+The reported CI failure occurred while pulling the MinIO Docker Hub image. The local fix builds a pinned upstream MinIO release and masks generated CI keys. Compose configuration is validated. Docker image build and remote CI remain unverified in this environment.

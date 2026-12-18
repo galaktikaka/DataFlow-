@@ -1,0 +1,161 @@
+# Use with docker-compose.yml and both full and engineering profiles.
+x-airflow: &airflow
+  image: dataflow-airflow:local
+  build:
+    context: .
+    dockerfile: engineering/Dockerfile
+  profiles: [engineering]
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow_local@airflow-db/airflow
+    AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${DATAFLOW_AIRFLOW_WEB_SECRET:-local-development-only}
+    DATAFLOW_METADATA_DSN: postgresql://dataflow:${POSTGRES_PASSWORD:-dataflow_local}@db:5432/dataflow
+    DATAFLOW_CREDENTIAL_ENCRYPTION_KEY: ${DATAFLOW_CREDENTIAL_ENCRYPTION_KEY:-}
+    DATAFLOW_POSTGRES_HOSTS: ${DATAFLOW_POSTGRES_HOSTS:-db}
+    DATAFLOW_REST_HOSTS: ${DATAFLOW_REST_HOSTS:-}
+    DATAFLOW_CSV_ROOT: /data/sources
+    DATAFLOW_S3_ENDPOINT: http://minio:9000
+    DATAFLOW_S3_ACCESS_KEY: dataflow_local
+    DATAFLOW_S3_SECRET_KEY: dataflow_local_secret
+    DATAFLOW_BRONZE_BUCKET: dataflow-bronze
+    DATAFLOW_INPUT_BUCKET: dataflow-input
+    DATAFLOW_KAFKA_BOOTSTRAP: kafka:9092
+    DATAFLOW_CLICKHOUSE_URL: http://clickhouse:8123
+    DATAFLOW_CLICKHOUSE_HOST: clickhouse
+    DATAFLOW_CLICKHOUSE_USER: dataflow
+    DATAFLOW_CLICKHOUSE_PASSWORD: ${DATAFLOW_CLICKHOUSE_PASSWORD:-dataflow_local}
+  volumes:
+    - ./data:/data/sources:ro
+
+services:
+  airflow-db:
+    image: postgres:17-alpine
+    profiles: [engineering]
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow_local
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  airflow-init:
+    <<: *airflow
+    command:
+      - bash
+      - -c
+      - >-
+        airflow db migrate &&
+        if ! airflow users list --output json | grep -q '"username": "dataflow"';
+        then airflow users create --username dataflow --password "$${DATAFLOW_AIRFLOW_PASSWORD}"
+        --firstname Local --lastname Admin --role Admin --email local@example.invalid; fi
+    environment:
+      <<: *airflow-env
+      DATAFLOW_AIRFLOW_PASSWORD: ${DATAFLOW_AIRFLOW_PASSWORD:-dataflow_local}
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+
+  airflow-web:
+    <<: *airflow
+    command: webserver
+    ports:
+      - "127.0.0.1:${DATAFLOW_AIRFLOW_PORT:-8080}:8080"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  kafka:
+    image: apache/kafka:3.9.0
+    profiles: [engineering]
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  minio:
+    image: dataflow-minio:local
+    build:
+      context: ./engineering/minio
+    pull_policy: build
+    profiles: [engineering]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: dataflow_local
+      MINIO_ROOT_PASSWORD: dataflow_local_secret
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    profiles: [engineering]
+    environment:
+      CLICKHOUSE_USER: dataflow
+      CLICKHOUSE_PASSWORD: ${DATAFLOW_CLICKHOUSE_PASSWORD:-dataflow_local}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./engineering/clickhouse:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user dataflow --password \"$$CLICKHOUSE_PASSWORD\" --query 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api-full:
+    environment:
+      DATAFLOW_AIRFLOW_URL: http://airflow-web:8080
+      DATAFLOW_AIRFLOW_USER: dataflow
+      DATAFLOW_AIRFLOW_PASSWORD: ${DATAFLOW_AIRFLOW_PASSWORD:-dataflow_local}
+      DATAFLOW_CLICKHOUSE_URL: http://clickhouse:8123
+      DATAFLOW_CLICKHOUSE_USER: dataflow
+      DATAFLOW_CLICKHOUSE_PASSWORD: ${DATAFLOW_CLICKHOUSE_PASSWORD:-dataflow_local}
+      DATAFLOW_ENGINEERING_ENABLED: "true"
+
+volumes:
+  airflow_db:
+  kafka_data:
+  minio_data:
+  clickhouse_data:

@@ -19,6 +19,9 @@ class Consumer:
     def consume(self, **kwargs: object) -> list[Message]:
         return [Message(b'{"event_id":"test"}'), Message(b"invalid")]
 
+    def store_offsets(self, message: Message) -> None:
+        pass
+
     def commit(self, asynchronous: bool) -> None:
         assert not asynchronous
         self.committed = True

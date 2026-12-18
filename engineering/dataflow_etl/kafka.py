@@ -27,4 +27,6 @@ def consume_batch(consumer: Any, size: int, timeout: float = 5) -> Iterator[Batc
         yield Batch(rows, None)
     # The caller must exhaust this iterator only after durable writes succeed.
     if rows:
+        for message in messages:
+            consumer.store_offsets(message=message)
         consumer.commit(asynchronous=False)

@@ -1,0 +1,54 @@
+{
+  "repository": "galaktikaka/DataFlow-",
+  "milestone": "System Design & Project Bootstrap",
+  "issues": [
+    {
+      "id": "DF-001",
+      "title": "Repository bootstrap",
+      "branch": "chore/DF-001-repository-bootstrap",
+      "goal": "Establish repository conventions and safe Git workflow.",
+      "acceptance": "Ignore rules, workflow and issue drafts are documented.",
+      "tests": "Git diff check and repository inspection."
+    },
+    {
+      "id": "DF-002",
+      "title": "System architecture",
+      "branch": "docs/DF-002-system-architecture",
+      "goal": "Agree on product scope and system boundaries.",
+      "acceptance": "PRD, C4, ER, API contracts and ADRs are linked.",
+      "tests": "Review diagrams and contracts against the PRD."
+    },
+    {
+      "id": "DF-003",
+      "title": "Development environment",
+      "branch": "chore/DF-003-development-environment",
+      "goal": "Make local setup reproducible.",
+      "acceptance": "Lite and Full Compose profiles, Makefile and runbook exist.",
+      "tests": "Compose config and clean startup."
+    },
+    {
+      "id": "DF-004",
+      "title": "Backend foundation",
+      "branch": "feature/DF-004-backend-foundation",
+      "goal": "Expose process and database readiness.",
+      "acceptance": "Health and readiness endpoints handle unavailable PostgreSQL safely.",
+      "tests": "Unit, API and PostgreSQL readiness tests."
+    },
+    {
+      "id": "DF-005",
+      "title": "Frontend foundation",
+      "branch": "feature/DF-005-frontend-foundation",
+      "goal": "Provide a service status page.",
+      "acceptance": "Page handles healthy and unavailable API responses.",
+      "tests": "Node unit and HTTP integration tests."
+    },
+    {
+      "id": "DF-006",
+      "title": "CI pipeline",
+      "branch": "chore/DF-006-ci-pipeline",
+      "goal": "Check changes before review.",
+      "acceptance": "CI checks backend, frontend and both Compose profiles.",
+      "tests": "Run equivalent local checks and CI."
+    }
+  ]
+}

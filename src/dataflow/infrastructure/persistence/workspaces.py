@@ -12,11 +12,12 @@ from dataflow.application.workspaces import WorkspaceRepository
 from dataflow.domain.access import Role
 from dataflow.domain.errors import Conflict
 from dataflow.domain.workspace import Membership, Page, Workspace
+from dataflow.infrastructure.persistence.audit import PostgresAuditWriter
 from dataflow.infrastructure.persistence.database import get_session_factory
 from dataflow.infrastructure.persistence.schema import memberships, users, workspaces
 
 
-class PostgresWorkspaces:
+class PostgresWorkspaces(PostgresAuditWriter):
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
@@ -36,7 +37,8 @@ class PostgresWorkspaces:
             sa.select(sa.func.count()).select_from(base.subquery())
         )
         rows = (await self.session.execute(
-            base.order_by(workspaces.c.created_at.desc(), workspaces.c.id).limit(limit).offset(offset)
+            base.order_by(workspaces.c.created_at.desc(), workspaces.c.id)
+            .limit(limit).offset(offset)
         )).mappings()
         return Page(
             tuple(Workspace(row["id"], row["name"], row["created_at"]) for row in rows),

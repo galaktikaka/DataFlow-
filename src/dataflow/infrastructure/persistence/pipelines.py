@@ -13,6 +13,7 @@ from dataflow.application.pipelines import PipelineRepository
 from dataflow.domain.errors import Conflict, NotFound
 from dataflow.domain.pipelines import Pipeline
 from dataflow.domain.workspace import Page
+from dataflow.infrastructure.persistence.audit import PostgresAuditWriter
 from dataflow.infrastructure.persistence.database import get_session_factory
 from dataflow.infrastructure.persistence.schema import pipelines, sources
 
@@ -24,7 +25,7 @@ def pipeline_from(row: RowMapping) -> Pipeline:
     )
 
 
-class PostgresPipelines:
+class PostgresPipelines(PostgresAuditWriter):
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 

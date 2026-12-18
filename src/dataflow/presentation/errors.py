@@ -28,7 +28,9 @@ _STATUS = {
 def error_response(request: Request, status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(
         status_code=status,
-        content={"error": {"code": code, "message": message, "request_id": request.state.request_id}},
+        content={
+            "error": {"code": code, "message": message, "request_id": request.state.request_id}
+        },
         headers={"WWW-Authenticate": "Bearer"} if status == 401 else None,
     )
 
@@ -45,4 +47,6 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
-        return error_response(request, exc.status_code, "http_error", "Request could not be completed")
+        return error_response(
+            request, exc.status_code, "http_error", "Request could not be completed"
+        )

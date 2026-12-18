@@ -1,11 +1,12 @@
 # System architecture
 
-DataFlow starts as a modular monolith. The HTTP adapter calls application use cases, which depend on domain rules and ports. Infrastructure implements external adapters. A worker is planned for ingestion execution.
+DataFlow is a modular monolith. HTTP adapters call application use cases through injected ports. Domain rules have no dependency on FastAPI or SQLAlchemy. Infrastructure implements PostgreSQL repositories, security capabilities and source connectors.
 
 ## Design documents
 
-- [C4 context, container and component views](docs/architecture/c4.md)
-- [Logical ER model](docs/architecture/data-model.md)
+- [C4 views](docs/architecture/c4.md)
+- [Physical data model](docs/architecture/data-model.md)
+- [Backend boundaries](docs/architecture/backend-core.md)
 - [API contracts](docs/architecture/api-contracts.md)
 - [Product requirements](docs/product/prd.md)
 
@@ -13,13 +14,12 @@ DataFlow starts as a modular monolith. The HTTP adapter calls application use ca
 
 | Module | Responsibility |
 | --- | --- |
-| presentation | HTTP routes, validation and response mapping |
-| application | Use cases and interfaces for external dependencies |
-| domain | Framework independent rules and values |
-| infrastructure | PostgreSQL, configuration and external adapters |
-| web | Status page and same-origin health proxy |
-
-Phase 1 implements only the process and database health adapter and the status page. Product modules and database tables are added with their use cases.
+| domain | Rules, roles, immutable values and errors |
+| application | Use cases and dependency ports |
+| infrastructure | PostgreSQL, migrations, security and source adapters |
+| presentation | HTTP routes, validation and error mapping |
+| api | Composition root, middleware and health |
+| web | Status page and health proxy |
 
 ## Decisions
 
@@ -27,3 +27,5 @@ Phase 1 implements only the process and database health adapter and the status p
 - [Foundation stack](docs/adr/0002-foundation-stack.md)
 - [Health contract](docs/adr/0003-health-contract.md)
 - [Module boundaries](docs/adr/0004-module-boundaries.md)
+- [Identity and workspace security](docs/adr/0005-backend-security.md)
+- [Durable run requests](docs/adr/0006-run-idempotency.md)

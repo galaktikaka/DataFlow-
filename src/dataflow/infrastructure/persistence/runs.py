@@ -14,6 +14,7 @@ from dataflow.application.runs import RunRepository
 from dataflow.domain.errors import Conflict, NotFound
 from dataflow.domain.pipelines import PipelineRun, RunStatus, cancel_status
 from dataflow.domain.workspace import Page
+from dataflow.infrastructure.persistence.audit import PostgresAuditWriter
 from dataflow.infrastructure.persistence.database import get_session_factory
 from dataflow.infrastructure.persistence.schema import pipelines, runs
 
@@ -25,13 +26,13 @@ def run_from(row: RowMapping) -> PipelineRun:
     )
 
 
-class PostgresRuns:
+class PostgresRuns(PostgresAuditWriter):
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
     async def create(
         self, run_id: UUID, workspace_id: UUID, pipeline_id: UUID, user_id: UUID, key: str
-    ) -> PipelineRun:
+    ) -> tuple[PipelineRun, bool]:
         pipeline = await self.session.scalar(sa.select(pipelines.c.id).where(
             pipelines.c.workspace_id == workspace_id, pipelines.c.id == pipeline_id
         ))
@@ -43,13 +44,13 @@ class PostgresRuns:
         ).on_conflict_do_nothing(index_elements=["workspace_id", "idempotency_key"])
           .returning(runs))).mappings().one_or_none()
         if row is not None:
-            return run_from(row)
+            return run_from(row), True
         existing = (await self.session.execute(sa.select(runs).where(
             runs.c.workspace_id == workspace_id, runs.c.idempotency_key == key
         ))).mappings().one()
         if existing["pipeline_id"] != pipeline_id or existing["created_by"] != user_id:
             raise Conflict("Idempotency-Key was already used for a different request")
-        return run_from(existing)
+        return run_from(existing), False
 
     async def get(self, workspace_id: UUID, run_id: UUID) -> PipelineRun | None:
         row = (await self.session.execute(sa.select(runs).where(
@@ -57,19 +58,22 @@ class PostgresRuns:
         ))).mappings().one_or_none()
         return run_from(row) if row else None
 
-    async def cancel(self, workspace_id: UUID, run_id: UUID) -> PipelineRun | None:
+    async def cancel(
+        self, workspace_id: UUID, run_id: UUID
+    ) -> tuple[PipelineRun | None, bool]:
         row = (await self.session.execute(sa.select(runs).where(
             runs.c.workspace_id == workspace_id, runs.c.id == run_id
         ).with_for_update())).mappings().one_or_none()
         if row is None:
-            return None
+            return None, False
         status = cancel_status(RunStatus(row["status"]))
         if row["status"] == status.value:
-            return run_from(row)
-        updated = (await self.session.execute(runs.update().where(
+            return run_from(row), False
+        result = await self.session.execute(runs.update().where(
             runs.c.workspace_id == workspace_id, runs.c.id == run_id
-        ).values(status=status.value, finished_at=datetime.now(UTC)).returning(runs))).mappings().one()
-        return run_from(updated)
+        ).values(status=status.value, finished_at=datetime.now(UTC)).returning(runs))
+        updated = result.mappings().one()
+        return run_from(updated), True
 
     async def list(
         self, workspace_id: UUID, limit: int, offset: int, status: RunStatus | None,

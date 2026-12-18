@@ -43,7 +43,8 @@ class MemoryIdentity:
         self.tokens[token_hash] = (family_id, False)
 
     async def rotate(
-        self, claims: RefreshClaims, old_hash: str, new_hash: str, expires_at: datetime, now: datetime
+        self, claims: RefreshClaims, old_hash: str, new_hash: str,
+        expires_at: datetime, now: datetime
     ) -> bool:
         if self.families.get(claims.family_id) != (claims.user_id, False):
             return False

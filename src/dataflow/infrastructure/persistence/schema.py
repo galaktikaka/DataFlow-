@@ -11,11 +11,15 @@ def identifier() -> sa.Column[object]:
 
 
 def created() -> sa.Column[object]:
-    return sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+    return sa.Column(
+        "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+    )
 
 
 def reference(name: str, target: str, ondelete: str = "CASCADE") -> sa.Column[object]:
-    return sa.Column(name, UUID(as_uuid=True), sa.ForeignKey(target, ondelete=ondelete), nullable=False)
+    return sa.Column(
+        name, UUID(as_uuid=True), sa.ForeignKey(target, ondelete=ondelete), nullable=False
+    )
 
 
 users = sa.Table(
@@ -60,7 +64,10 @@ pipelines = sa.Table(
     sa.Column("name", sa.String(120), nullable=False),
     sa.Column("config", JSONB, nullable=False),
     sa.Column("source_id", UUID(as_uuid=True), nullable=False),
-    sa.ForeignKeyConstraint(["workspace_id", "source_id"], ["data_sources.workspace_id", "data_sources.id"], name="fk_pipeline_source_workspace"),
+    sa.ForeignKeyConstraint(
+        ["workspace_id", "source_id"], ["data_sources.workspace_id", "data_sources.id"],
+        name="fk_pipeline_source_workspace",
+    ),
     sa.Column("version", sa.Integer, nullable=False, server_default="1"), created(),
     sa.UniqueConstraint("workspace_id", "name"),
     sa.UniqueConstraint("workspace_id", "id"),
@@ -72,7 +79,9 @@ runs = sa.Table(
     sa.Column("idempotency_key", sa.String(128), nullable=False),
     sa.Column("status", sa.String(16), nullable=False, server_default="queued"),
     sa.Column("finished_at", sa.DateTime(timezone=True)), created(),
-    sa.ForeignKeyConstraint(["workspace_id", "pipeline_id"], ["pipelines.workspace_id", "pipelines.id"]),
+    sa.ForeignKeyConstraint(
+        ["workspace_id", "pipeline_id"], ["pipelines.workspace_id", "pipelines.id"]
+    ),
     sa.UniqueConstraint("workspace_id", "idempotency_key"),
     sa.CheckConstraint("status IN ('queued','running','succeeded','failed','cancelled')"),
 )

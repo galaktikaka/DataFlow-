@@ -1,43 +1,65 @@
 # API contracts
 
-## Implemented in Phase 1
+The OpenAPI schema is served at `/openapi.json` and the interactive UI at `/docs`.
 
-| Method | Path | Response | Meaning |
+## Operations
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | /health | 200 process liveness |
+| GET | /ready | 200 connected or not_configured, 503 unreachable |
+| GET | /api/v1/connectors | 200 registered connector kinds, bearer required |
+
+Readiness checks connectivity only. It does not certify migration state.
+
+## Identity
+
+| Method | Path | Body | Result |
 | --- | --- | --- | --- |
-| GET | /health | 200 {"status":"ok"} | API process responds |
-| GET | /ready | 200 {"status":"ready","database":"not_configured"} | Lite mode has no database dependency |
-| GET | /ready | 200 {"status":"ready","database":"connected"} | Configured PostgreSQL accepts a query |
-| GET | /ready | 503 {"status":"unavailable","database":"unreachable"} | Configured PostgreSQL cannot be queried |
+| POST | /api/v1/auth/register | email, display_name, password | 201 user |
+| POST | /api/v1/auth/login | email, password | 200 token pair |
+| POST | /api/v1/auth/refresh | refresh_token | 200 rotated token pair |
+| GET | /api/v1/users/me | none | 200 current user |
+| PATCH | /api/v1/users/me | display_name | 200 updated user |
 
-These endpoints are public and return no connection details. Readiness uses a bounded database connection and query timeout. Full mode requires a database URL.
+Passwords require 12–128 characters at registration. Token pairs contain `access_token`, `refresh_token`, `token_type` and `expires_in` in seconds. Send access tokens as `Authorization: Bearer <token>`. Reusing a consumed refresh token revokes its entire refresh family. Already issued access tokens remain valid until expiry unless the user is disabled.
 
-## Proposed product API
+## Workspace resources
 
-These routes are design contracts for later milestones. They are not available in Phase 1.
+All paths below start with `/api/v1`. The workspace prefix is `/workspaces/{workspace_id}`.
 
-| Method | Path | Auth | Success |
+| Method | Path | Body or query | Result |
 | --- | --- | --- | --- |
-| POST | /api/v1/auth/register | Public | 201 user and initial workspace |
-| POST | /api/v1/auth/login | Public | 200 access and refresh tokens |
-| POST | /api/v1/auth/refresh | Refresh token | 200 rotated tokens |
-| GET | /api/v1/users/me | Bearer | 200 user profile |
-| GET, POST | /api/v1/workspaces | Bearer | 200 list or 201 workspace |
-| GET, POST | /api/v1/workspaces/{id}/members | Admin | 200 list or 201 membership |
-| GET, POST | /api/v1/workspaces/{id}/data-sources | Member, editor for writes | 200 page or 201 source |
-| POST | /api/v1/workspaces/{id}/data-sources/{source_id}/preview | Member | 200 bounded preview |
-| GET, POST | /api/v1/workspaces/{id}/pipelines | Member, editor for writes | 200 page or 201 pipeline |
-| POST | /api/v1/workspaces/{id}/pipelines/{pipeline_id}/runs | Editor | 202 queued run |
-| GET | /api/v1/workspaces/{id}/runs | Member | 200 page |
-| GET | /api/v1/workspaces/{id}/audit-logs | Admin | 200 page |
+| POST | /workspaces | name | 201 workspace |
+| GET | /workspaces | limit, offset | 200 page |
+| GET | {workspace}/members | limit, offset | 200 page, manager |
+| POST | {workspace}/members | email, role | 201 membership, manager |
+| POST | {workspace}/data-sources | name, kind, config, credentials | 201 source, writer |
+| GET | {workspace}/data-sources | limit, offset, kind | 200 page, reader |
+| GET | {workspace}/data-sources/{source_id}/preview | limit | 200 items and limit, reader |
+| POST | {workspace}/pipelines | name, source_id | 201 definition, writer |
+| GET | {workspace}/pipelines | limit, offset, name | 200 page, reader |
+| GET | {workspace}/pipelines/{pipeline_id} | none | 200 definition, reader |
+| POST | {workspace}/pipelines/{pipeline_id}/runs | Idempotency-Key header | 202 run, writer |
+| GET | {workspace}/runs | limit, offset, status, pipeline_id | 200 page, reader |
+| GET | {workspace}/runs/{run_id} | none | 200 run, reader |
+| POST | {workspace}/runs/{run_id}/cancel | none | 200 cancelled run, writer |
+| GET | {workspace}/audit-logs | limit, offset, action | 200 page, manager |
 
-Use bearer access tokens, bounded pagination with limit and offset, and an Idempotency-Key header for run creation. Reusing a key for another pipeline returns 409. Workspace membership is checked on every scoped operation. Errors use an error object with code, message and request_id. Validate request bodies with Pydantic and return safe messages without credentials.
+Pages contain `items`, `total`, `limit` and `offset`. Limits range from 1 to 100 and default to 50. Preview defaults to 20. Filters match exact values. Workspace roles are owner, admin, editor and viewer. Owners and admins manage membership. Only owners may grant admin, and the API cannot grant ownership. Editors can write resources. Viewers can read and preview. Nonmembers receive 404 for workspace resources.
 
-## Example future run request
+Run creation requires a visible ASCII idempotency key of 1–128 characters. The same workspace, key, pipeline and actor return the same record. Conflicting reuse returns 409. Only queued runs can be cancelled. A repeated cancellation returns the cancelled record. A 202 response records a queue request and does not execute ETL.
 
-```http
-POST /api/v1/workspaces/{id}/pipelines/{pipeline_id}/runs
-Authorization: Bearer <access-token>
-Idempotency-Key: <client-generated-key>
-```
+## Source configuration
 
-A 202 response confirms a durable queued record. It does not confirm execution.
+| Kind | Config | Credentials |
+| --- | --- | --- |
+| csv | `{"path":"sample.csv"}` relative to CSV root | none |
+| postgres | host, port, database, table, optional columns and tls | user, password |
+| rest | `{"url":"https://example.com/data"}` | optional authorization or x-api-key |
+
+Source creation validates connectivity and a bounded preview where applicable. PostgreSQL hosts require an operator allowlist. REST requires a public HTTPS address on port 443 and a JSON object array or an object containing an items array. Credentials are excluded from responses. Example domains are placeholders.
+
+## Errors
+
+Errors have the shape `{"error":{"code":"...","message":"...","request_id":"..."}}`. Responses include `X-Request-ID`. A valid supplied ID is preserved. Validation failures omit submitted values. Common statuses are 401, 403, 404, 409, 422 and 503.

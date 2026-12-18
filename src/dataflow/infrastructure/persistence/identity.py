@@ -20,10 +20,13 @@ class PostgresIdentity:
         self.session = session
 
     async def _user(self, condition: sa.ColumnElement[bool]) -> User | None:
-        row = (await self.session.execute(sa.select(users).where(condition))).mappings().one_or_none()
+        result = await self.session.execute(sa.select(users).where(condition))
+        row = result.mappings().one_or_none()
         if row is None:
             return None
-        return User(row["id"], row["email"], row["display_name"], row["password_hash"], row["is_active"])
+        return User(
+            row["id"], row["email"], row["display_name"], row["password_hash"], row["is_active"]
+        )
 
     async def by_email(self, email: str) -> User | None:
         return await self._user(users.c.email == email)
@@ -55,7 +58,8 @@ class PostgresIdentity:
         ))
 
     async def rotate(
-        self, claims: RefreshClaims, old_hash: str, new_hash: str, expires_at: datetime, now: datetime
+        self, claims: RefreshClaims, old_hash: str, new_hash: str,
+        expires_at: datetime, now: datetime
     ) -> bool:
         # Lock the family first so all rotations and replay revocations serialize.
         family = (await self.session.execute(

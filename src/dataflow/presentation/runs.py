@@ -5,6 +5,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header
+from pydantic import BaseModel
 
 from dataflow.application.authorization import Authorization
 from dataflow.application.runs import Runs
@@ -14,7 +15,6 @@ from dataflow.infrastructure.persistence.runs import run_transaction
 from dataflow.presentation.access import CurrentUser
 from dataflow.presentation.pagination import PageResponse
 from dataflow.presentation.workspaces import Limit, Offset
-from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}", tags=["pipeline runs"])
 

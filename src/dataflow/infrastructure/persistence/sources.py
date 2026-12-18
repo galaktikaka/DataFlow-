@@ -13,6 +13,7 @@ from dataflow.application.sources import SourceRepository
 from dataflow.domain.errors import Conflict
 from dataflow.domain.sources import DataSource, StoredSource
 from dataflow.domain.workspace import Page
+from dataflow.infrastructure.persistence.audit import PostgresAuditWriter
 from dataflow.infrastructure.persistence.database import get_session_factory
 from dataflow.infrastructure.persistence.schema import sources
 
@@ -23,7 +24,7 @@ def source_from(row: RowMapping) -> DataSource:
     )
 
 
-class PostgresSources:
+class PostgresSources(PostgresAuditWriter):
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 

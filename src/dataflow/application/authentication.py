@@ -24,6 +24,9 @@ class Authentication:
     async def register(self, email: str, display_name: str, password: str) -> User:
         if not 12 <= len(password) <= 128:
             raise InvalidInput("Password must contain 12 to 128 characters")
+        display_name = display_name.strip()
+        if not 1 <= len(display_name) <= 120:
+            raise InvalidInput("Display name must contain 1 to 120 characters")
         user = User(
             id=uuid4(), email=email.strip().lower(), display_name=display_name.strip(),
             password_hash=await self.passwords.hash(password),

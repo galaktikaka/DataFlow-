@@ -5,13 +5,14 @@ from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 from uuid import UUID
 
+from dataflow.application.audit import AuditWriter
 from dataflow.application.authorization import Authorization
 from dataflow.domain.access import Permission, Role
-from dataflow.domain.errors import Conflict, Forbidden, InvalidInput, NotFound
+from dataflow.domain.errors import Forbidden, InvalidInput, NotFound
 from dataflow.domain.workspace import Membership, Page, Workspace
 
 
-class WorkspaceRepository(Protocol):
+class WorkspaceRepository(AuditWriter, Protocol):
     async def create(self, user_id: UUID, name: str) -> Workspace: ...
     async def list_for(self, user_id: UUID, limit: int, offset: int) -> Page[Workspace]: ...
     async def members(self, workspace_id: UUID, limit: int, offset: int) -> Page[Membership]: ...
@@ -31,7 +32,9 @@ class Workspaces:
         if not 1 <= len(name) <= 120:
             raise InvalidInput("Workspace name must contain 1 to 120 characters")
         async with self.transaction() as repo:
-            return await repo.create(user_id, name)
+            workspace = await repo.create(user_id, name)
+            await repo.record(workspace.id, user_id, "workspace.created", workspace.id)
+            return workspace
 
     async def list_for(self, user_id: UUID, limit: int, offset: int) -> Page[Workspace]:
         async with self.transaction() as repo:
@@ -54,4 +57,5 @@ class Workspaces:
             member = await repo.add_member(workspace_id, email.strip().lower(), role)
             if member is None:
                 raise NotFound("User not found")
+            await repo.record(workspace_id, user_id, "workspace.member_added", member.id)
             return member

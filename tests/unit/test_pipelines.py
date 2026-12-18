@@ -10,6 +10,9 @@ from dataflow.domain.pipelines import Pipeline, RunStatus, cancel_status
 
 
 class PipelineStore:
+    async def record(self, *args: object) -> None:
+        return None
+
     async def require(self, *args: object) -> None:
         return None
 
@@ -17,7 +20,9 @@ class PipelineStore:
     async def transaction(self) -> AsyncIterator["PipelineStore"]:
         yield self
 
-    async def create(self, pipeline_id: UUID, workspace_id: UUID, name: str, source_id: UUID) -> Pipeline:
+    async def create(
+        self, pipeline_id: UUID, workspace_id: UUID, name: str, source_id: UUID
+    ) -> Pipeline:
         return Pipeline(pipeline_id, workspace_id, name, source_id, 1, datetime.now(UTC))
 
 

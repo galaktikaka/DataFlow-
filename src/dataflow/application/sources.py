@@ -6,6 +6,7 @@ from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 from uuid import UUID, uuid4
 
+from dataflow.application.audit import AuditWriter
 from dataflow.application.authorization import Authorization
 from dataflow.application.connector_registry import ConnectorRegistry
 from dataflow.domain.access import Permission
@@ -20,7 +21,7 @@ class CredentialCipher(Protocol):
     def decrypt(self, ciphertext: str) -> str: ...
 
 
-class SourceRepository(Protocol):
+class SourceRepository(AuditWriter, Protocol):
     async def create(self, source: DataSource, encrypted: str | None) -> DataSource: ...
     async def get(self, workspace_id: UUID, source_id: UUID) -> StoredSource | None: ...
     async def list(
@@ -61,7 +62,9 @@ class Sources:
 
         source = DataSource(uuid4(), workspace_id, name, kind, config, datetime.now(UTC))
         async with self.transaction() as repo:
-            return await repo.create(source, encrypted)
+            saved = await repo.create(source, encrypted)
+            await repo.record(workspace_id, user_id, "source.created", saved.id)
+            return saved
 
     async def list(
         self, user_id: UUID, workspace_id: UUID, limit: int, offset: int, kind: str | None
@@ -82,4 +85,5 @@ class Sources:
         credentials = json.loads(self.cipher.decrypt(stored.encrypted_credentials)) if (
             stored.encrypted_credentials
         ) else {}
-        return await self.registry.get(stored.source.kind).preview(stored.source.config, credentials, limit)
+        connector = self.registry.get(stored.source.kind)
+        return await connector.preview(stored.source.config, credentials, limit)

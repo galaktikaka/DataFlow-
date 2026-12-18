@@ -123,7 +123,9 @@ def source_batches(
             f"{quote(config['database'], safe='')}?sslmode="
             + ("require" if config.get("tls", True) else "disable")
         )
-        yield from postgres_batches(dsn, config["table"], size, after, start, end)
+        yield from postgres_batches(
+            dsn, config["table"], size, after, start, end, config.get("columns")
+        )
         return
     if kind in ("csv", "json"):
         rows = file_rows(safe_path(required("DATAFLOW_CSV_ROOT"), config["path"]))

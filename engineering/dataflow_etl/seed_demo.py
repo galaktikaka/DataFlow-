@@ -37,6 +37,10 @@ async def seed_postgres(path: Path, dsn: str) -> int:
                 schema_version integer NOT NULL
             )
         """)
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS ix_ecommerce_events_watermark "
+            "ON ecommerce_events(updated_at,event_id)"
+        )
         for batch in batches(path):
             values = [
                 (

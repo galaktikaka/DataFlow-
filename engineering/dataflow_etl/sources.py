@@ -26,6 +26,19 @@ def table_identifier(value: str) -> str:
     return ".".join(f'"{p}"' for p in parts)
 
 
+def select_columns(columns: list[str] | None) -> str:
+    if columns is None:
+        return "*"
+    if (
+        not isinstance(columns, list)
+        or not columns
+        or not all(isinstance(column, str) and _IDENTIFIER.fullmatch(column) for column in columns)
+        or not {"updated_at", "event_id"}.issubset(columns)
+    ):
+        raise ValueError("Selected columns must include event_id and updated_at")
+    return ", ".join(f'"{column}"' for column in columns)
+
+
 def file_rows(path: Path) -> Iterator[dict[str, object]]:
     if path.suffix.lower() == ".csv":
         with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -139,19 +152,21 @@ def postgres_batches(
     after: Cursor | None = None,
     start: str | None = None,
     end: str | None = None,
+    columns: list[str] | None = None,
 ) -> Iterator[Batch]:
     import asyncpg
 
     if not 1 <= size <= 100_000:
         raise ValueError("Invalid batch size")
     name = table_identifier(table)
+    projection = select_columns(columns)
 
     async def page(cursor: Cursor | None) -> list[dict[str, object]]:
         connection = await asyncpg.connect(dsn, timeout=10, command_timeout=60)
         try:
             async with connection.transaction(readonly=True):
                 records = await connection.fetch(
-                    f"SELECT * FROM {name} WHERE "
+                    f"SELECT {projection} FROM {name} WHERE "
                     "($1::timestamptz IS NULL OR (updated_at,event_id) > ($1,$2::uuid)) "
                     "AND ($3::timestamptz IS NULL OR event_time >= $3) "
                     "AND ($4::timestamptz IS NULL OR event_time < $4) "

@@ -34,3 +34,14 @@ def test_rest_rejects_private_dns_before_connect(monkeypatch):
 def test_table_identifier_rejects_sql():
     with pytest.raises(ValueError):
         table_identifier("events; DROP TABLE users")
+
+
+def test_postgres_projection_requires_safe_cursor_columns():
+    from dataflow_etl.sources import select_columns
+
+    assert select_columns(None) == "*"
+    assert select_columns(["event_id", "updated_at"]) == '"event_id", "updated_at"'
+    with pytest.raises(ValueError):
+        select_columns(["event_id"])
+    with pytest.raises(ValueError):
+        select_columns(["event_id", "updated_at", "x; DROP TABLE users"])

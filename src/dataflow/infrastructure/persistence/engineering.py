@@ -50,8 +50,15 @@ class PostgresEngineering:
         row = result.one_or_none()
         if row is None:
             raise NotFound("Run not found")
+        if row.status in ("succeeded", "failed"):
+            existing = await self.session.scalar(
+                sa.select(etl_requests.c.options).where(etl_requests.c.run_id == run)
+            )
+            if existing != options:
+                raise Conflict("Execution options are already fixed for this run")
+            return
         if row.status not in ("queued", "running"):
-            raise Conflict("Only queued or running requests can be dispatched")
+            raise Conflict("Cancelled requests cannot be dispatched")
         if (mode == "stream") != (row.kind == "kafka"):
             raise InvalidInput("Stream mode requires a Kafka source")
         await self.session.execute(

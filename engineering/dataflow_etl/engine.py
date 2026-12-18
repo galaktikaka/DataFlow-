@@ -61,10 +61,12 @@ def ingest(
     silver: Silver,
     checkpoints: Checkpoints | None,
     lineage: Lineage | None = None,
+    defer_checkpoint: bool = False,
 ) -> Result:
     """Commit a cursor only after all durable writes succeed. Replays are expected."""
     result = Result()
     previous = checkpoints.load() if checkpoints else None
+    initial = previous
     for batch in batches:
         if not batch.rows:
             continue
@@ -85,9 +87,12 @@ def ingest(
         if lineage:
             lineage.record(key, len(valid), len(errors))
         if checkpoints and batch.cursor:
-            checkpoints.save(batch.cursor)
+            if not defer_checkpoint:
+                checkpoints.save(batch.cursor)
             previous = batch.cursor
         result.batches += 1
         result.accepted += len(valid)
         result.rejected += len(errors)
+    if checkpoints and defer_checkpoint and previous is not None and previous != initial:
+        checkpoints.save(previous)
     return result

@@ -79,3 +79,29 @@ def test_incremental_file_resume_and_ordering() -> None:
     assert pages[-1].cursor == row_cursor(rows[-1])
     with pytest.raises(ValueError):
         list(ordered_batches(iter(reversed(rows)), 2, incremental=True))
+
+
+def test_lineage_failure_prevents_checkpoint_advance() -> None:
+    row = next(events(1))
+    store = Store()
+
+    class FailedLineage:
+        def record(self, key: str, accepted: int, rejected: int) -> None:
+            raise RuntimeError("Simulated lineage failure")
+
+    with pytest.raises(RuntimeError):
+        ingest("w", "p", [Batch([row], row_cursor(row))], Bronze(), store, store, FailedLineage())
+    assert store.cursor is None
+
+
+def test_file_failure_does_not_advance_deferred_checkpoint() -> None:
+    rows = list(events(4))
+    store = Store()
+
+    def invalid_order():
+        yield Batch(rows[:2], row_cursor(rows[1]))
+        raise ValueError("Unsorted input")
+
+    with pytest.raises(ValueError):
+        ingest("w", "p", invalid_order(), Bronze(), store, store, defer_checkpoint=True)
+    assert store.cursor is None

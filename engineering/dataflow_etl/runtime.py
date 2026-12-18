@@ -234,5 +234,14 @@ def run(workspace: str, run_id: str) -> dict[str, int]:
         batches = source_batches(
             metadata["kind"], config, credentials, options, workspace, s3, after
         )
-        total = ingest(workspace, pipeline, batches, bronze, silver, checkpoints, lineage)
+        total = ingest(
+            workspace,
+            pipeline,
+            batches,
+            bronze,
+            silver,
+            checkpoints,
+            lineage,
+            defer_checkpoint=metadata["kind"] != "postgres",
+        )
     return {"batches": total.batches, "accepted": total.accepted, "rejected": total.rejected}

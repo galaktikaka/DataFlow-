@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import UUID
 
 import httpx
 
@@ -119,7 +120,7 @@ def postgres_batches(
                     "AND ($4::timestamptz IS NULL OR event_time < $4) "
                     "ORDER BY updated_at,event_id LIMIT $5",
                     datetime.fromisoformat(cursor[0]) if cursor else None,
-                    cursor[1] if cursor else None,
+                    UUID(cursor[1]) if cursor else None,
                     datetime.fromisoformat(start) if start else None,
                     datetime.fromisoformat(end) if end else None,
                     size,

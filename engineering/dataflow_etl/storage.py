@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 from typing import Any
+from uuid import UUID
 
 import httpx
 
@@ -69,8 +70,8 @@ class PostgresCheckpoints:
 
     def __init__(self, dsn: str, workspace: str, pipeline: str) -> None:
         self.dsn = dsn
-        self.workspace = workspace
-        self.pipeline = pipeline
+        self.workspace = UUID(workspace)
+        self.pipeline = UUID(pipeline)
         self.previous: Cursor | None = None
 
     def load(self) -> Cursor | None:
@@ -126,7 +127,7 @@ class PostgresCheckpoints:
 class PostgresLineage:
     def __init__(self, dsn: str, run: str) -> None:
         self.dsn = dsn
-        self.run = run
+        self.run = UUID(run)
 
     def record(self, key: str, accepted: int, rejected: int) -> None:
         import asyncpg

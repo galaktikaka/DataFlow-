@@ -10,7 +10,7 @@ DF-010 through DF-019 are implemented on stacked local task branches. See the [t
 
 ## Verification in this environment
 
-- Fourteen framework-independent unit tests passed using the available Python 3.14 interpreter.
+- Sixteen framework-independent unit tests passed using the available Python 3.14 interpreter.
 - Python source, tests and migrations passed syntax compilation.
 - Compose Lite and Full configuration validation passed.
 - Frontend checks and three unit tests passed. The socket-based HTTP test was skipped because local socket binding returned EPERM.

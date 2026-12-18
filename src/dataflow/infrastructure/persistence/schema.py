@@ -53,11 +53,14 @@ sources = sa.Table(
     sa.Column("config", JSONB, nullable=False),
     sa.Column("encrypted_credentials", sa.Text), created(),
     sa.UniqueConstraint("workspace_id", "name"),
+    sa.UniqueConstraint("workspace_id", "id", name="uq_source_workspace_id"),
 )
 pipelines = sa.Table(
     "pipelines", metadata, identifier(), reference("workspace_id", "workspaces.id"),
     sa.Column("name", sa.String(120), nullable=False),
     sa.Column("config", JSONB, nullable=False),
+    sa.Column("source_id", UUID(as_uuid=True), nullable=False),
+    sa.ForeignKeyConstraint(["workspace_id", "source_id"], ["data_sources.workspace_id", "data_sources.id"], name="fk_pipeline_source_workspace"),
     sa.Column("version", sa.Integer, nullable=False, server_default="1"), created(),
     sa.UniqueConstraint("workspace_id", "name"),
     sa.UniqueConstraint("workspace_id", "id"),

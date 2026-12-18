@@ -6,6 +6,7 @@ from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from dataflow.application.sources import SourceRepository
@@ -16,7 +17,7 @@ from dataflow.infrastructure.persistence.database import get_session_factory
 from dataflow.infrastructure.persistence.schema import sources
 
 
-def source_from(row: sa.RowMapping) -> DataSource:
+def source_from(row: RowMapping) -> DataSource:
     return DataSource(
         row["id"], row["workspace_id"], row["name"], row["kind"], row["config"], row["created_at"]
     )

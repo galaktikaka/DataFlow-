@@ -13,6 +13,7 @@ from dataflow.infrastructure.readiness import database_ready
 from dataflow.infrastructure.settings import get_settings
 from dataflow.presentation.audit import router as audit_router
 from dataflow.presentation.auth import router as auth_router
+from dataflow.presentation.engineering import router as engineering_router
 from dataflow.presentation.errors import error_response, install_error_handlers
 from dataflow.presentation.pipelines import router as pipelines_router
 from dataflow.presentation.runs import router as runs_router
@@ -25,6 +26,7 @@ logger = logging.getLogger("dataflow.http")
 app = FastAPI(title="DataFlow API", version="0.2.0")
 install_error_handlers(app)
 app.include_router(auth_router)
+app.include_router(engineering_router)
 app.include_router(audit_router)
 app.include_router(users_router)
 app.include_router(sources_router)

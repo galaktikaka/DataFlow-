@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     csv_root: str = "./data"
     postgres_hosts: str = ""
     log_level: str = "INFO"
+    engineering_enabled: bool = False
+    airflow_url: str | None = None
+    airflow_user: str | None = None
+    airflow_password: SecretStr | None = None
+    clickhouse_url: str | None = None
+    clickhouse_user: str | None = None
+    clickhouse_password: SecretStr | None = None
 
 
 @lru_cache

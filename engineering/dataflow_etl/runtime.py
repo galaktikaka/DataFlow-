@@ -7,12 +7,17 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import quote
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from dataflow_etl.engine import Batch, Result, ingest
 from dataflow_etl.kafka import consume_batch
 from dataflow_etl.sources import file_rows, ordered_batches, postgres_batches, rest_rows, s3_rows
-from dataflow_etl.storage import ClickHouseSilver, ObjectStore, PostgresCheckpoints
+from dataflow_etl.storage import (
+    ClickHouseSilver,
+    ObjectStore,
+    PostgresCheckpoints,
+    PostgresLineage,
+)
 
 
 def required(name: str) -> str:
@@ -41,7 +46,17 @@ async def claim(workspace: str, run: str) -> dict:
             )
             if row is None or row["status"] not in ("queued", "running"):
                 raise RuntimeError("Run is missing or cannot be executed")
-            await conn.execute("UPDATE pipeline_runs SET status='running' WHERE id=$1", UUID(run))
+            if row["status"] == "queued":
+                await conn.execute(
+                    "UPDATE pipeline_runs SET status='running' WHERE id=$1", UUID(run)
+                )
+                await conn.execute(
+                    "INSERT INTO audit_logs(id,workspace_id,actor_id,action,resource_id) "
+                    "SELECT $1,workspace_id,created_by,'run.started',id "
+                    "FROM pipeline_runs WHERE id=$2",
+                    uuid4(),
+                    UUID(run),
+                )
             return dict(row)
     finally:
         await conn.close()
@@ -54,13 +69,25 @@ async def finish(workspace: str, run: str, status: str) -> None:
         raise ValueError("Invalid terminal status")
     conn = await asyncpg.connect(required("DATAFLOW_METADATA_DSN"), timeout=10)
     try:
-        await conn.execute(
-            "UPDATE pipeline_runs SET status=$3, finished_at=now() "
-            "WHERE workspace_id=$1 AND id=$2 AND status='running'",
-            UUID(workspace),
-            UUID(run),
-            status,
-        )
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                "UPDATE pipeline_runs SET status=$3, finished_at=now() "
+                "WHERE workspace_id=$1 AND id=$2 AND "
+                "(status='running' OR ($3='failed' AND status='queued')) RETURNING created_by",
+                UUID(workspace),
+                UUID(run),
+                status,
+            )
+            if row:
+                await conn.execute(
+                    "INSERT INTO audit_logs(id,workspace_id,actor_id,action,resource_id) "
+                    "VALUES($1,$2,$3,$4,$5)",
+                    uuid4(),
+                    UUID(workspace),
+                    row["created_by"],
+                    "run." + status,
+                    UUID(run),
+                )
     finally:
         await conn.close()
 
@@ -161,6 +188,7 @@ def run(workspace: str, run_id: str) -> dict[str, int]:
         required("DATAFLOW_CLICKHOUSE_PASSWORD"),
     )
     total = Result()
+    lineage = PostgresLineage(required("DATAFLOW_METADATA_DSN"), run_id)
     if options["mode"] == "stream":
         from confluent_kafka import Consumer
 
@@ -189,6 +217,7 @@ def run(workspace: str, run_id: str) -> dict[str, int]:
                     bronze,
                     silver,
                     None,
+                    lineage,
                 )
                 total.batches += result.batches
                 total.accepted += result.accepted
@@ -205,5 +234,5 @@ def run(workspace: str, run_id: str) -> dict[str, int]:
         batches = source_batches(
             metadata["kind"], config, credentials, options, workspace, s3, after
         )
-        total = ingest(workspace, pipeline, batches, bronze, silver, checkpoints)
+        total = ingest(workspace, pipeline, batches, bronze, silver, checkpoints, lineage)
     return {"batches": total.batches, "accepted": total.accepted, "rejected": total.rejected}

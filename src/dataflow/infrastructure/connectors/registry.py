@@ -3,6 +3,7 @@
 from dataflow.domain.connectors import SourceConnector
 from dataflow.domain.errors import InvalidInput
 from dataflow.infrastructure.connectors.csv_file import CsvConnector
+from dataflow.infrastructure.connectors.engineering import JsonConnector, RuntimeConnector
 from dataflow.infrastructure.connectors.postgres import PostgresConnector
 from dataflow.infrastructure.connectors.rest import RestConnector
 from dataflow.infrastructure.settings import get_settings
@@ -24,4 +25,15 @@ class Registry:
 def connector_registry() -> Registry:
     settings = get_settings()
     hosts = {host.strip() for host in settings.postgres_hosts.split(",") if host.strip()}
-    return Registry((CsvConnector(settings.csv_root), PostgresConnector(hosts), RestConnector()))
+    connectors: tuple[SourceConnector, ...] = (
+        CsvConnector(settings.csv_root),
+        PostgresConnector(hosts),
+        RestConnector(),
+    )
+    if settings.engineering_enabled:
+        connectors += (
+            JsonConnector(settings.csv_root),
+            RuntimeConnector("s3"),
+            RuntimeConnector("kafka"),
+        )
+    return Registry(connectors)

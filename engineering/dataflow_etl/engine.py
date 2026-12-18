@@ -31,6 +31,10 @@ class Checkpoints(Protocol):
     def save(self, cursor: Cursor) -> None: ...
 
 
+class Lineage(Protocol):
+    def record(self, key: str, accepted: int, rejected: int) -> None: ...
+
+
 @dataclass
 class Result:
     batches: int = 0
@@ -56,6 +60,7 @@ def ingest(
     bronze: Bronze,
     silver: Silver,
     checkpoints: Checkpoints | None,
+    lineage: Lineage | None = None,
 ) -> Result:
     """Commit a cursor only after all durable writes succeed. Replays are expected."""
     result = Result()
@@ -77,6 +82,8 @@ def ingest(
             bronze.dead_letter(workspace, pipeline, key, errors)
         if valid:
             silver.write(workspace, pipeline, valid)
+        if lineage:
+            lineage.record(key, len(valid), len(errors))
         if checkpoints and batch.cursor:
             checkpoints.save(batch.cursor)
             previous = batch.cursor

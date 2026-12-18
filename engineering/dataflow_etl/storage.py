@@ -33,13 +33,13 @@ class ObjectStore:
     def dead_letter(
         self, workspace: str, pipeline: str, object_key: str, errors: list[dict[str, object]]
     ) -> None:
-        data = ndjson(errors)
+        data = ndjson([{"bronze_key": object_key, "errors": errors}])
         digest = hashlib.sha256(data).hexdigest()
         key = f"dlq/{workspace}/{pipeline}/{digest}.ndjson"
         self.client.put_object(
             Bucket=self.bucket,
             Key=key,
-            Body=ndjson([{"bronze_key": object_key, "errors": errors}]),
+            Body=data,
             ContentType="application/x-ndjson",
         )
 
@@ -121,3 +121,28 @@ class PostgresCheckpoints:
 
         asyncio.run(write())
         self.previous = cursor
+
+
+class PostgresLineage:
+    def __init__(self, dsn: str, run: str) -> None:
+        self.dsn = dsn
+        self.run = run
+
+    def record(self, key: str, accepted: int, rejected: int) -> None:
+        import asyncpg
+
+        async def write() -> None:
+            conn = await asyncpg.connect(self.dsn, timeout=10)
+            try:
+                await conn.execute(
+                    "INSERT INTO etl_batches(run_id,bronze_key,accepted,rejected) "
+                    "VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",
+                    self.run,
+                    key,
+                    accepted,
+                    rejected,
+                )
+            finally:
+                await conn.close()
+
+        asyncio.run(write())

@@ -150,3 +150,33 @@ etl_checkpoints = sa.Table(
         ondelete="CASCADE",
     ),
 )
+
+
+etl_requests = sa.Table(
+    "etl_requests",
+    metadata,
+    sa.Column(
+        "run_id",
+        UUID(as_uuid=True),
+        sa.ForeignKey("pipeline_runs.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    sa.Column("mode", sa.String(16), nullable=False),
+    sa.Column("options", JSONB, nullable=False),
+    created(),
+    sa.CheckConstraint("mode IN ('full','incremental','backfill','stream')"),
+)
+
+
+etl_batches = sa.Table(
+    "etl_batches",
+    metadata,
+    sa.Column("run_id", UUID(as_uuid=True), sa.ForeignKey("pipeline_runs.id", ondelete="CASCADE")),
+    sa.Column("bronze_key", sa.Text, nullable=False),
+    sa.Column("accepted", sa.Integer, nullable=False),
+    sa.Column("rejected", sa.Integer, nullable=False),
+    created(),
+    sa.PrimaryKeyConstraint("run_id", "bronze_key"),
+    sa.CheckConstraint("accepted >= 0"),
+    sa.CheckConstraint("rejected >= 0"),
+)

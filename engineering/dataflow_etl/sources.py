@@ -5,6 +5,7 @@ import csv
 import json
 import re
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -35,6 +36,8 @@ def file_rows(path: Path) -> Iterator[dict[str, object]]:
                         raise ValueError("Expected JSON object")
                     yield row
     elif path.suffix.lower() == ".json":
+        if path.stat().st_size > 16 * 1024 * 1024:
+            raise ValueError("JSON array exceeds 16 MiB; use NDJSON for larger files")
         with path.open(encoding="utf-8") as handle:
             rows = json.load(handle)
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
@@ -115,10 +118,10 @@ def postgres_batches(
                     "AND ($3::timestamptz IS NULL OR event_time >= $3) "
                     "AND ($4::timestamptz IS NULL OR event_time < $4) "
                     "ORDER BY updated_at,event_id LIMIT $5",
-                    __import__("datetime").datetime.fromisoformat(cursor[0]) if cursor else None,
+                    datetime.fromisoformat(cursor[0]) if cursor else None,
                     cursor[1] if cursor else None,
-                    __import__("datetime").datetime.fromisoformat(start) if start else None,
-                    __import__("datetime").datetime.fromisoformat(end) if end else None,
+                    datetime.fromisoformat(start) if start else None,
+                    datetime.fromisoformat(end) if end else None,
                     size,
                 )
                 return [

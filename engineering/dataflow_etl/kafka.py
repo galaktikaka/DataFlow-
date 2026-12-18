@@ -29,4 +29,6 @@ def consume_batch(consumer: Any, size: int, timeout: float = 5) -> Iterator[Batc
     if rows:
         for message in messages:
             consumer.store_offsets(message=message)
-        consumer.commit(asynchronous=False)
+        offsets = consumer.commit(asynchronous=False)
+        if offsets and any(partition.error for partition in offsets):
+            raise RuntimeError("Kafka offset commit failed")

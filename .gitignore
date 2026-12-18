@@ -15,3 +15,8 @@ dist/
 *.egg-info/
 build/
 .DS_Store
+
+# Generated local demo datasets
+data/*.ndjson
+data/*.jsonl
+data/*.csv

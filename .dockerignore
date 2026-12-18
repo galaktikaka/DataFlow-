@@ -10,3 +10,8 @@ __pycache__
 node_modules
 dist
 coverage
+
+# Local generated datasets must not enter image build contexts
+data/*.ndjson
+data/*.jsonl
+data/*.csv

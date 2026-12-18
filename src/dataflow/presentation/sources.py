@@ -24,8 +24,10 @@ router = APIRouter(prefix="/api/v1", tags=["data sources"])
 
 def sources_service() -> Sources:
     return Sources(
-        source_transaction, Authorization(membership_transaction),
-        connector_registry(), FernetCredentials(get_settings()),
+        source_transaction,
+        Authorization(membership_transaction),
+        connector_registry(),
+        FernetCredentials(get_settings()),
     )
 
 
@@ -50,8 +52,12 @@ class SourceResponse(BaseModel):
 
 def response(source: DataSource) -> SourceResponse:
     return SourceResponse(
-        id=source.id, workspace_id=source.workspace_id, name=source.name, kind=source.kind,
-        config=source.config, created_at=source.created_at,
+        id=source.id,
+        workspace_id=source.workspace_id,
+        name=source.name,
+        kind=source.kind,
+        config=source.config,
+        created_at=source.created_at,
     )
 
 
@@ -72,19 +78,28 @@ async def create_source(
 
 @router.get("/workspaces/{workspace_id}/data-sources")
 async def list_sources(
-    workspace_id: UUID, user: CurrentUser, service: Service,
-    limit: Limit = 50, offset: Offset = 0, kind: str | None = None,
+    workspace_id: UUID,
+    user: CurrentUser,
+    service: Service,
+    limit: Limit = 50,
+    offset: Offset = 0,
+    kind: str | None = None,
 ) -> PageResponse[SourceResponse]:
-    page = await service.list(user.id, workspace_id, limit, offset, kind)
+    page = await service.list_for_workspace(user.id, workspace_id, limit, offset, kind)
     return PageResponse(
-        items=[response(item) for item in page.items], total=page.total,
-        limit=page.limit, offset=page.offset,
+        items=[response(item) for item in page.items],
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 
 @router.get("/workspaces/{workspace_id}/data-sources/{source_id}/preview")
 async def preview(
-    workspace_id: UUID, source_id: UUID, user: CurrentUser, service: Service,
+    workspace_id: UUID,
+    source_id: UUID,
+    user: CurrentUser,
+    service: Service,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> dict[str, object]:
     return {"items": await service.preview(user.id, workspace_id, source_id, limit), "limit": limit}

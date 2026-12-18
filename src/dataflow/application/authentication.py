@@ -28,7 +28,9 @@ class Authentication:
         if not 1 <= len(display_name) <= 120:
             raise InvalidInput("Display name must contain 1 to 120 characters")
         user = User(
-            id=uuid4(), email=email.strip().lower(), display_name=display_name.strip(),
+            id=uuid4(),
+            email=email.strip().lower(),
+            display_name=display_name.strip(),
             password_hash=await self.passwords.hash(password),
         )
         async with self.transaction() as repo:
@@ -57,8 +59,11 @@ class Authentication:
             valid = user is not None and user.is_active
             if valid:
                 valid = await repo.rotate(
-                    claims, token_hash(claims.token_id), token_hash(token_id),
-                    issued.refresh_expires_at, datetime.now(UTC),
+                    claims,
+                    token_hash(claims.token_id),
+                    token_hash(token_id),
+                    issued.refresh_expires_at,
+                    datetime.now(UTC),
                 )
         # A replay can revoke the family. Exit the transaction before reporting failure.
         if not valid:

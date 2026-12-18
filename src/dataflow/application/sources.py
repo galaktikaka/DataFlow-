@@ -1,5 +1,7 @@
 """Workspace-scoped source management and preview."""
 
+from __future__ import annotations
+
 import json
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
@@ -34,8 +36,11 @@ SourceTransaction = Callable[[], AbstractAsyncContextManager[SourceRepository]]
 
 class Sources:
     def __init__(
-        self, transaction: SourceTransaction, access: Authorization,
-        registry: ConnectorRegistry, cipher: CredentialCipher,
+        self,
+        transaction: SourceTransaction,
+        access: Authorization,
+        registry: ConnectorRegistry,
+        cipher: CredentialCipher,
     ) -> None:
         self.transaction = transaction
         self.access = access
@@ -43,8 +48,13 @@ class Sources:
         self.cipher = cipher
 
     async def create(
-        self, user_id: UUID, workspace_id: UUID, name: str, kind: str,
-        config: dict[str, object], credentials: dict[str, object],
+        self,
+        user_id: UUID,
+        workspace_id: UUID,
+        name: str,
+        kind: str,
+        config: dict[str, object],
+        credentials: dict[str, object],
     ) -> DataSource:
         await self.access.require(user_id, workspace_id, Permission.WRITE)
         name = name.strip()
@@ -66,7 +76,7 @@ class Sources:
             await repo.record(workspace_id, user_id, "source.created", saved.id)
             return saved
 
-    async def list(
+    async def list_for_workspace(
         self, user_id: UUID, workspace_id: UUID, limit: int, offset: int, kind: str | None
     ) -> Page[DataSource]:
         await self.access.require(user_id, workspace_id, Permission.READ)
@@ -82,8 +92,10 @@ class Sources:
             stored = await repo.get(workspace_id, source_id)
         if stored is None:
             raise NotFound("Data source not found")
-        credentials = json.loads(self.cipher.decrypt(stored.encrypted_credentials)) if (
-            stored.encrypted_credentials
-        ) else {}
+        credentials = (
+            json.loads(self.cipher.decrypt(stored.encrypted_credentials))
+            if (stored.encrypted_credentials)
+            else {}
+        )
         connector = self.registry.get(stored.source.kind)
         return await connector.preview(stored.source.config, credentials, limit)

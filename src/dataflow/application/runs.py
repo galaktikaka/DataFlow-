@@ -20,7 +20,11 @@ class RunRepository(AuditWriter, Protocol):
     async def get(self, workspace_id: UUID, run_id: UUID) -> PipelineRun | None: ...
     async def cancel(self, workspace_id: UUID, run_id: UUID) -> tuple[PipelineRun | None, bool]: ...
     async def list(
-        self, workspace_id: UUID, limit: int, offset: int, status: RunStatus | None,
+        self,
+        workspace_id: UUID,
+        limit: int,
+        offset: int,
+        status: RunStatus | None,
         pipeline_id: UUID | None,
     ) -> Page[PipelineRun]: ...
 
@@ -37,8 +41,10 @@ class Runs:
         self, user_id: UUID, workspace_id: UUID, pipeline_id: UUID, key: str
     ) -> PipelineRun:
         await self.access.require(user_id, workspace_id, Permission.WRITE)
-        if not 1 <= len(key) <= 128 or not key.isascii() or not all(
-            33 <= ord(char) <= 126 for char in key
+        if (
+            not 1 <= len(key) <= 128
+            or not key.isascii()
+            or not all(33 <= ord(char) <= 126 for char in key)
         ):
             raise InvalidInput("Idempotency-Key must contain 1 to 128 visible ASCII characters")
         async with self.transaction() as repo:
@@ -66,8 +72,13 @@ class Runs:
         return run
 
     async def list(
-        self, user_id: UUID, workspace_id: UUID, limit: int, offset: int,
-        status: RunStatus | None, pipeline_id: UUID | None,
+        self,
+        user_id: UUID,
+        workspace_id: UUID,
+        limit: int,
+        offset: int,
+        status: RunStatus | None,
+        pipeline_id: UUID | None,
     ) -> Page[PipelineRun]:
         await self.access.require(user_id, workspace_id, Permission.READ)
         async with self.transaction() as repo:

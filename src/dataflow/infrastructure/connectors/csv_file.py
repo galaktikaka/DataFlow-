@@ -12,7 +12,7 @@ from dataflow.domain.errors import InvalidInput, Unavailable
 class CsvConnector:
     kind = "csv"
     config_fields = frozenset({"path"})
-    credential_fields = frozenset({})
+    credential_fields: frozenset[str] = frozenset()
 
     def __init__(self, root: str) -> None:
         self.root = Path(root).resolve()
@@ -26,7 +26,8 @@ class CsvConnector:
         except OSError as exc:
             raise InvalidInput("CSV file does not exist") from exc
         if (
-            not path.is_relative_to(self.root) or not path.is_file()
+            not path.is_relative_to(self.root)
+            or not path.is_file()
             or path.suffix.lower() != ".csv"
         ):
             raise InvalidInput("CSV path must identify a CSV file inside the configured root")

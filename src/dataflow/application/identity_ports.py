@@ -18,8 +18,12 @@ class IdentityRepository(Protocol):
         self, user_id: UUID, family_id: UUID, token_hash: str, expires_at: datetime
     ) -> None: ...
     async def rotate(
-        self, claims: RefreshClaims, old_hash: str, new_hash: str,
-        expires_at: datetime, now: datetime
+        self,
+        claims: RefreshClaims,
+        old_hash: str,
+        new_hash: str,
+        expires_at: datetime,
+        now: datetime,
     ) -> bool: ...
 
 

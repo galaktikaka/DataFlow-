@@ -73,7 +73,14 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table in (
-        "audit_logs", "pipeline_runs", "pipelines", "data_sources", "refresh_tokens",
-        "refresh_families", "memberships", "workspaces", "users",
+        "audit_logs",
+        "pipeline_runs",
+        "pipelines",
+        "data_sources",
+        "refresh_tokens",
+        "refresh_families",
+        "memberships",
+        "workspaces",
+        "users",
     ):
         op.drop_table(table)

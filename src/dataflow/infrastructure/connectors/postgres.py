@@ -34,11 +34,11 @@ def select_query(config: dict[str, object]) -> str:
 
 
 def json_value(value: object) -> object:
-    if isinstance(value, (datetime, date, UUID, Decimal)):
+    if isinstance(value, datetime | date | UUID | Decimal):
         return str(value)
     if isinstance(value, bytes):
         return "<binary>"
-    if value is None or isinstance(value, (str, int, float, bool)):
+    if value is None or isinstance(value, str | int | float | bool):
         return value
     return str(value)
 
@@ -51,9 +51,7 @@ class PostgresConnector:
     def __init__(self, allowed_hosts: set[str]) -> None:
         self.allowed_hosts = {host.lower() for host in allowed_hosts}
 
-    async def _connect(
-        self, config: dict[str, object], credentials: dict[str, object]
-    ) -> Any:
+    async def _connect(self, config: dict[str, object], credentials: dict[str, object]) -> Any:
         import asyncpg
 
         host, database = config.get("host"), config.get("database")
@@ -70,8 +68,14 @@ class PostgresConnector:
             raise InvalidInput("TLS must be a boolean")
         try:
             return await asyncpg.connect(
-                host=host, port=port, database=database, user=user, password=password,
-                ssl="require" if tls else False, timeout=5, command_timeout=5,
+                host=host,
+                port=port,
+                database=database,
+                user=user,
+                password=password,
+                ssl="require" if tls else False,
+                timeout=5,
+                command_timeout=5,
                 server_settings={"default_transaction_read_only": "on"},
             )
         except Exception as exc:

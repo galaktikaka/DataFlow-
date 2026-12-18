@@ -35,8 +35,14 @@ class RunStore:
                 raise Conflict("Key conflict")
             return existing, False
         run = PipelineRun(
-            run_id, workspace_id, pipeline_id, user_id, key,
-            RunStatus.QUEUED, datetime.now(UTC), None
+            run_id,
+            workspace_id,
+            pipeline_id,
+            user_id,
+            key,
+            RunStatus.QUEUED,
+            datetime.now(UTC),
+            None,
         )
         self.rows[workspace_id, key] = run
         return run, True

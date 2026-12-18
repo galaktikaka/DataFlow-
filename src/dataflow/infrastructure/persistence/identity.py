@@ -42,10 +42,16 @@ class PostgresIdentity:
 
     async def add_user(self, user: User) -> bool:
         result = await self.session.execute(
-            insert(users).values(
-                id=user.id, email=user.email, display_name=user.display_name,
-                password_hash=user.password_hash, is_active=user.is_active,
-            ).on_conflict_do_nothing(index_elements=["email"]).returning(users.c.id)
+            insert(users)
+            .values(
+                id=user.id,
+                email=user.email,
+                display_name=user.display_name,
+                password_hash=user.password_hash,
+                is_active=user.is_active,
+            )
+            .on_conflict_do_nothing(index_elements=["email"])
+            .returning(users.c.id)
         )
         return result.scalar_one_or_none() is not None
 
@@ -53,44 +59,70 @@ class PostgresIdentity:
         self, user_id: UUID, family_id: UUID, token_hash: str, expires_at: datetime
     ) -> None:
         await self.session.execute(refresh_families.insert().values(id=family_id, user_id=user_id))
-        await self.session.execute(refresh_tokens.insert().values(
-            id=uuid4(), family_id=family_id, token_hash=token_hash, expires_at=expires_at
-        ))
+        await self.session.execute(
+            refresh_tokens.insert().values(
+                id=uuid4(), family_id=family_id, token_hash=token_hash, expires_at=expires_at
+            )
+        )
 
     async def rotate(
-        self, claims: RefreshClaims, old_hash: str, new_hash: str,
-        expires_at: datetime, now: datetime
+        self,
+        claims: RefreshClaims,
+        old_hash: str,
+        new_hash: str,
+        expires_at: datetime,
+        now: datetime,
     ) -> bool:
         # Lock the family first so all rotations and replay revocations serialize.
-        family = (await self.session.execute(
-            sa.select(refresh_families).where(
-                refresh_families.c.id == claims.family_id,
-                refresh_families.c.user_id == claims.user_id,
-            ).with_for_update()
-        )).mappings().one_or_none()
+        family = (
+            (
+                await self.session.execute(
+                    sa.select(refresh_families)
+                    .where(
+                        refresh_families.c.id == claims.family_id,
+                        refresh_families.c.user_id == claims.user_id,
+                    )
+                    .with_for_update()
+                )
+            )
+            .mappings()
+            .one_or_none()
+        )
         if family is None or family["revoked_at"] is not None:
             return False
-        token = (await self.session.execute(
-            sa.select(refresh_tokens).where(
-                refresh_tokens.c.family_id == claims.family_id,
-                refresh_tokens.c.token_hash == old_hash,
+        token = (
+            (
+                await self.session.execute(
+                    sa.select(refresh_tokens).where(
+                        refresh_tokens.c.family_id == claims.family_id,
+                        refresh_tokens.c.token_hash == old_hash,
+                    )
+                )
             )
-        )).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
         if token is None:
             return False
         if token["consumed_at"] is not None:
-            await self.session.execute(refresh_families.update().where(
-                refresh_families.c.id == claims.family_id
-            ).values(revoked_at=now))
+            await self.session.execute(
+                refresh_families.update()
+                .where(refresh_families.c.id == claims.family_id)
+                .values(revoked_at=now)
+            )
             return False
         if token["expires_at"] <= now:
             return False
-        await self.session.execute(refresh_tokens.update().where(
-            refresh_tokens.c.id == token["id"]
-        ).values(consumed_at=now))
-        await self.session.execute(refresh_tokens.insert().values(
-            id=uuid4(), family_id=claims.family_id, token_hash=new_hash, expires_at=expires_at
-        ))
+        await self.session.execute(
+            refresh_tokens.update()
+            .where(refresh_tokens.c.id == token["id"])
+            .values(consumed_at=now)
+        )
+        await self.session.execute(
+            refresh_tokens.insert().values(
+                id=uuid4(), family_id=claims.family_id, token_hash=new_hash, expires_at=expires_at
+            )
+        )
         return True
 
 

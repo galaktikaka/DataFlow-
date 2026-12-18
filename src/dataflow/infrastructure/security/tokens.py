@@ -25,21 +25,35 @@ class JwtTokens:
         expires = now + timedelta(days=self.refresh_days)
         common = {"sub": str(user_id), "iss": self.issuer, "iat": now}
         access = jwt.encode(
-            {**common, "type": "access", "jti": str(uuid4()),
-             "exp": now + timedelta(seconds=self.access_seconds)},
-            self.secret, algorithm="HS256",
+            {
+                **common,
+                "type": "access",
+                "jti": str(uuid4()),
+                "exp": now + timedelta(seconds=self.access_seconds),
+            },
+            self.secret,
+            algorithm="HS256",
         )
         refresh = jwt.encode(
-            {**common, "type": "refresh", "jti": str(token_id),
-             "family": str(family_id), "exp": expires},
-            self.secret, algorithm="HS256",
+            {
+                **common,
+                "type": "refresh",
+                "jti": str(token_id),
+                "family": str(family_id),
+                "exp": expires,
+            },
+            self.secret,
+            algorithm="HS256",
         )
         return IssuedTokens(TokenPair(access, refresh, self.access_seconds), expires)
 
     def _decode(self, token: str, kind: str) -> dict[str, object]:
         try:
             claims = jwt.decode(
-                token, self.secret, algorithms=["HS256"], issuer=self.issuer,
+                token,
+                self.secret,
+                algorithms=["HS256"],
+                issuer=self.issuer,
                 options={"require": ["sub", "iss", "iat", "exp", "type", "jti"]},
             )
             if claims["type"] != kind:

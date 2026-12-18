@@ -36,14 +36,27 @@ class AuditResponse(BaseModel):
 
 @router.get("/audit-logs")
 async def list_audit(
-    workspace_id: UUID, user: CurrentUser, service: Service,
-    limit: Limit = 50, offset: Offset = 0, action: str | None = None,
+    workspace_id: UUID,
+    user: CurrentUser,
+    service: Service,
+    limit: Limit = 50,
+    offset: Offset = 0,
+    action: str | None = None,
 ) -> PageResponse[AuditResponse]:
     page = await service.list(user.id, workspace_id, limit, offset, action)
     return PageResponse(
-        items=[AuditResponse(
-            id=e.id, actor_id=e.actor_id, action=e.action, resource_id=e.resource_id,
-            request_id=e.request_id, created_at=e.created_at,
-        ) for e in page.items],
-        total=page.total, limit=page.limit, offset=page.offset,
+        items=[
+            AuditResponse(
+                id=e.id,
+                actor_id=e.actor_id,
+                action=e.action,
+                resource_id=e.resource_id,
+                request_id=e.request_id,
+                created_at=e.created_at,
+            )
+            for e in page.items
+        ],
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
     )

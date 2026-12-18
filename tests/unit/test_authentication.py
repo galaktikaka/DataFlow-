@@ -43,8 +43,12 @@ class MemoryIdentity:
         self.tokens[token_hash] = (family_id, False)
 
     async def rotate(
-        self, claims: RefreshClaims, old_hash: str, new_hash: str,
-        expires_at: datetime, now: datetime
+        self,
+        claims: RefreshClaims,
+        old_hash: str,
+        new_hash: str,
+        expires_at: datetime,
+        now: datetime,
     ) -> bool:
         if self.families.get(claims.family_id) != (claims.user_id, False):
             return False
@@ -112,7 +116,8 @@ class AuthenticationTests(unittest.IsolatedAsyncioTestCase):
     async def test_concurrent_refresh_has_one_winner(self) -> None:
         pair = await self.auth.login("user@example.com", "long-password-123")
         results = await asyncio.gather(
-            self.auth.refresh(pair.refresh_token), self.auth.refresh(pair.refresh_token),
+            self.auth.refresh(pair.refresh_token),
+            self.auth.refresh(pair.refresh_token),
             return_exceptions=True,
         )
         self.assertEqual(sum(isinstance(item, TokenPair) for item in results), 1)

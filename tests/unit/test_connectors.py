@@ -16,9 +16,10 @@ class ConnectorTests(unittest.IsolatedAsyncioTestCase):
             (root / "sample.csv").write_text("id,name\n1,Alpha\n2,Beta\n", encoding="utf-8")
             connector = CsvConnector(directory)
             await connector.validate({"path": "sample.csv"}, {})
-            self.assertEqual(await connector.preview({"path": "sample.csv"}, {}, 1), [
-                {"id": "1", "name": "Alpha"}
-            ])
+            self.assertEqual(
+                await connector.preview({"path": "sample.csv"}, {}, 1),
+                [{"id": "1", "name": "Alpha"}],
+            )
             with self.assertRaises(InvalidInput):
                 await connector.preview({"path": "../outside.csv"}, {}, 1)
             with self.assertRaises(InvalidInput):

@@ -39,8 +39,12 @@ class RunResponse(BaseModel):
 
 def response(run: PipelineRun) -> RunResponse:
     return RunResponse(
-        id=run.id, workspace_id=run.workspace_id, pipeline_id=run.pipeline_id,
-        created_by=run.created_by, status=run.status, created_at=run.created_at,
+        id=run.id,
+        workspace_id=run.workspace_id,
+        pipeline_id=run.pipeline_id,
+        created_by=run.created_by,
+        status=run.status,
+        created_at=run.created_at,
         finished_at=run.finished_at,
     )
 
@@ -54,14 +58,20 @@ async def create_run(
 
 @router.get("/runs")
 async def list_runs(
-    workspace_id: UUID, user: CurrentUser, service: Service,
-    limit: Limit = 50, offset: Offset = 0, status: RunStatus | None = None,
+    workspace_id: UUID,
+    user: CurrentUser,
+    service: Service,
+    limit: Limit = 50,
+    offset: Offset = 0,
+    status: RunStatus | None = None,
     pipeline_id: UUID | None = None,
 ) -> PageResponse[RunResponse]:
     page = await service.list(user.id, workspace_id, limit, offset, status, pipeline_id)
     return PageResponse(
-        items=[response(run) for run in page.items], total=page.total,
-        limit=page.limit, offset=page.offset,
+        items=[response(run) for run in page.items],
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 

@@ -65,7 +65,9 @@ async def list_workspaces(
         items=[
             WorkspaceResponse(id=w.id, name=w.name, created_at=w.created_at) for w in page.items
         ],
-        total=page.total, limit=page.limit, offset=page.offset,
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 
@@ -76,7 +78,9 @@ async def members(
     page = await service.members(user.id, workspace_id, limit, offset)
     return PageResponse(
         items=[MemberResponse(id=m.id, user_id=m.user_id, role=m.role) for m in page.items],
-        total=page.total, limit=page.limit, offset=page.offset,
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 

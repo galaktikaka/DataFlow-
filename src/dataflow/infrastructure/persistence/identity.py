@@ -31,6 +31,12 @@ class PostgresIdentity:
     async def by_id(self, user_id: UUID) -> User | None:
         return await self._user(users.c.id == user_id)
 
+    async def rename(self, user_id: UUID, name: str) -> User | None:
+        await self.session.execute(
+            users.update().where(users.c.id == user_id).values(display_name=name)
+        )
+        return await self.by_id(user_id)
+
     async def add_user(self, user: User) -> bool:
         result = await self.session.execute(
             insert(users).values(

@@ -16,3 +16,7 @@ Each task is implemented on a stacked branch. Phase 1 has not been merged into t
 | DF-019 | feature/DF-019-audit-logs | Audit history, integration checks and documentation |
 
 Run the full test suite against a disposable PostgreSQL database before accepting the stack. Each branch depends on the preceding branch. Publish and open PRs in that order.
+
+## Publishing
+
+After the verification checks pass, authenticate with `gh auth login`. If the Phase 1 base is not on GitHub, publish it with `git push -u origin chore/DF-006-ci-pipeline`. Then run `bash scripts/publish_backend.sh --publish` from the repository root. The script pushes the task branches and opens draft PRs against their preceding branches. Retarget each PR to develop after its predecessor merges.

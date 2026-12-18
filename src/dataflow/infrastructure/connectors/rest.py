@@ -30,8 +30,13 @@ class RestConnector:
         except ValueError as exc:
             raise InvalidInput("Invalid HTTPS URL") from exc
         if (
-            parsed.scheme != "https" or not host or port not in (None, 443)
-            or parsed.username or parsed.password or parsed.query or parsed.fragment
+            parsed.scheme != "https"
+            or not host
+            or port not in (None, 443)
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
             or any(char in url for char in "\r\n")
         ):
             raise InvalidInput("REST URL must be HTTPS without credentials, query or fragment")
@@ -39,7 +44,9 @@ class RestConnector:
         for key, value in credentials.items():
             if (
                 key.lower() not in {"authorization", "x-api-key"}
-                or not isinstance(value, str) or "\r" in value or "\n" in value
+                or not isinstance(value, str)
+                or "\r" in value
+                or "\n" in value
             ):
                 raise InvalidInput("Unsupported REST credential header")
             headers[key] = value

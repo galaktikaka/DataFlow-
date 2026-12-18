@@ -11,6 +11,9 @@ from dataflow.domain.pipelines import PipelineRun, RunStatus, cancel_status
 
 
 class RunStore:
+    async def record(self, *args: object) -> None:
+        return None
+
     def __init__(self) -> None:
         self.lock = asyncio.Lock()
         self.rows: dict[tuple[UUID, str], PipelineRun] = {}
@@ -25,17 +28,24 @@ class RunStore:
 
     async def create(
         self, run_id: UUID, workspace_id: UUID, pipeline_id: UUID, user_id: UUID, key: str
-    ) -> PipelineRun:
+    ) -> tuple[PipelineRun, bool]:
         existing = self.rows.get((workspace_id, key))
         if existing:
             if (existing.pipeline_id, existing.created_by) != (pipeline_id, user_id):
                 raise Conflict("Key conflict")
-            return existing
+            return existing, False
         run = PipelineRun(
-            run_id, workspace_id, pipeline_id, user_id, key, RunStatus.QUEUED, datetime.now(UTC), None
+            run_id,
+            workspace_id,
+            pipeline_id,
+            user_id,
+            key,
+            RunStatus.QUEUED,
+            datetime.now(UTC),
+            None,
         )
         self.rows[workspace_id, key] = run
-        return run
+        return run, True
 
 
 class RunTests(unittest.IsolatedAsyncioTestCase):

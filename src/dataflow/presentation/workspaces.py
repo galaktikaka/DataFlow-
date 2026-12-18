@@ -49,7 +49,9 @@ class MemberResponse(BaseModel):
 
 
 @router.post("", status_code=201)
-async def create(payload: WorkspaceRequest, user: CurrentUser, service: Service) -> WorkspaceResponse:
+async def create(
+    payload: WorkspaceRequest, user: CurrentUser, service: Service
+) -> WorkspaceResponse:
     row = await service.create(user.id, payload.name)
     return WorkspaceResponse(id=row.id, name=row.name, created_at=row.created_at)
 
@@ -60,8 +62,12 @@ async def list_workspaces(
 ) -> PageResponse[WorkspaceResponse]:
     page = await service.list_for(user.id, limit, offset)
     return PageResponse(
-        items=[WorkspaceResponse(id=w.id, name=w.name, created_at=w.created_at) for w in page.items],
-        total=page.total, limit=page.limit, offset=page.offset,
+        items=[
+            WorkspaceResponse(id=w.id, name=w.name, created_at=w.created_at) for w in page.items
+        ],
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 
@@ -72,7 +78,9 @@ async def members(
     page = await service.members(user.id, workspace_id, limit, offset)
     return PageResponse(
         items=[MemberResponse(id=m.id, user_id=m.user_id, role=m.role) for m in page.items],
-        total=page.total, limit=page.limit, offset=page.offset,
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 

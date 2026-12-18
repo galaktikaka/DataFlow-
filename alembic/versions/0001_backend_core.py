@@ -28,7 +28,8 @@ TABLES = (
         revoked_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
     )""",
     """CREATE TABLE refresh_tokens (
-        id uuid PRIMARY KEY, family_id uuid NOT NULL REFERENCES refresh_families(id) ON DELETE CASCADE,
+        id uuid PRIMARY KEY, family_id uuid NOT NULL REFERENCES refresh_families(id)
+            ON DELETE CASCADE,
         token_hash varchar(64) NOT NULL UNIQUE, expires_at timestamptz NOT NULL,
         consumed_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
     )""",
@@ -72,7 +73,14 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table in (
-        "audit_logs", "pipeline_runs", "pipelines", "data_sources", "refresh_tokens",
-        "refresh_families", "memberships", "workspaces", "users",
+        "audit_logs",
+        "pipeline_runs",
+        "pipelines",
+        "data_sources",
+        "refresh_tokens",
+        "refresh_families",
+        "memberships",
+        "workspaces",
+        "users",
     ):
         op.drop_table(table)

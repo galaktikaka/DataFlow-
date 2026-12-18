@@ -12,6 +12,9 @@ from dataflow.domain.workspace import Membership, Page, Workspace
 
 
 class WorkspaceStore:
+    async def record(self, *args: object) -> None:
+        return None
+
     def __init__(self) -> None:
         self.roles: dict[tuple[UUID, UUID], Role] = {}
 

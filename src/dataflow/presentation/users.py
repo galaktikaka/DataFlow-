@@ -30,6 +30,8 @@ async def me(user: CurrentUser) -> UserResponse:
 
 
 @router.patch("/me", response_model=UserResponse)
-async def update_me(payload: ProfileUpdate, user: CurrentUser, service: UserService) -> UserResponse:
+async def update_me(
+    payload: ProfileUpdate, user: CurrentUser, service: UserService
+) -> UserResponse:
     updated = await service.rename(user.id, payload.display_name)
     return UserResponse(id=updated.id, email=updated.email, display_name=updated.display_name)

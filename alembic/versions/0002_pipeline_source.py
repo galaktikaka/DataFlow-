@@ -9,7 +9,9 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("ALTER TABLE data_sources ADD CONSTRAINT uq_source_workspace_id UNIQUE (workspace_id, id)")
+    op.execute(
+        "ALTER TABLE data_sources ADD CONSTRAINT uq_source_workspace_id UNIQUE (workspace_id, id)"
+    )
     op.execute("ALTER TABLE pipelines ADD COLUMN source_id uuid")
     # Existing rows must contain a valid workspace-local source_id in their config.
     op.execute("UPDATE pipelines SET source_id = (config->>'source_id')::uuid")

@@ -1,7 +1,7 @@
 import unittest
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from dataflow.application.sources import Sources
 from dataflow.domain.errors import InvalidInput
@@ -44,6 +44,9 @@ class Cipher:
 
 
 class Store:
+    async def record(self, *args: object) -> None:
+        return None
+
     def __init__(self) -> None:
         self.encrypted: str | None = None
 

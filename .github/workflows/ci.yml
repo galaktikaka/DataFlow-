@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, develop, "feature/**", "fix/**", "docs/**", "chore/**", "ci/**"]
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, "feature/**", "chore/**"]
 
 permissions:
   contents: read
@@ -18,26 +18,30 @@ jobs:
         env:
           POSTGRES_USER: dataflow
           POSTGRES_PASSWORD: dataflow_ci
-          POSTGRES_DB: dataflow
+          POSTGRES_DB: dataflow_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U dataflow -d dataflow"
+          --health-cmd "pg_isready -U dataflow -d dataflow_test"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 12
     env:
-      DATAFLOW_TEST_DATABASE_URL: postgresql+asyncpg://dataflow:dataflow_ci@localhost:5432/dataflow
+      DATAFLOW_TEST_DATABASE_URL: postgresql+asyncpg://dataflow:dataflow_ci@localhost:5432/dataflow_test
+      DATAFLOW_DATABASE_URL: postgresql+asyncpg://dataflow:dataflow_ci@localhost:5432/dataflow_test
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv sync --extra dev
+      - run: uv sync --locked --extra dev
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy src
+      - run: uv run alembic upgrade head
+      - run: uv run alembic downgrade base
+      - run: uv run alembic upgrade head
       - run: uv run pytest --cov=dataflow --cov-report=term-missing
 
   frontend:

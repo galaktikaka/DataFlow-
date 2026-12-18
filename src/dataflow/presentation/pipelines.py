@@ -42,8 +42,12 @@ class PipelineResponse(BaseModel):
 
 def response(row: Pipeline) -> PipelineResponse:
     return PipelineResponse(
-        id=row.id, workspace_id=row.workspace_id, name=row.name, source_id=row.source_id,
-        version=row.version, created_at=row.created_at,
+        id=row.id,
+        workspace_id=row.workspace_id,
+        name=row.name,
+        source_id=row.source_id,
+        version=row.version,
+        created_at=row.created_at,
     )
 
 
@@ -56,13 +60,19 @@ async def create(
 
 @router.get("")
 async def list_pipelines(
-    workspace_id: UUID, user: CurrentUser, service: Service,
-    limit: Limit = 50, offset: Offset = 0, name: str | None = None,
+    workspace_id: UUID,
+    user: CurrentUser,
+    service: Service,
+    limit: Limit = 50,
+    offset: Offset = 0,
+    name: str | None = None,
 ) -> PageResponse[PipelineResponse]:
     page = await service.list(user.id, workspace_id, limit, offset, name)
     return PageResponse(
-        items=[response(row) for row in page.items], total=page.total,
-        limit=page.limit, offset=page.offset,
+        items=[response(row) for row in page.items],
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 

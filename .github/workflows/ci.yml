@@ -27,7 +27,7 @@ jobs:
           --health-timeout 3s
           --health-retries 12
     env:
-      DATAFLOW_TEST_DATABASE_URL: postgresql://dataflow:dataflow_ci@localhost:5432/dataflow
+      DATAFLOW_TEST_DATABASE_URL: postgresql+asyncpg://dataflow:dataflow_ci@localhost:5432/dataflow
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

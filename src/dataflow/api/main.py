@@ -1,27 +1,62 @@
-"""DataFlow HTTP application."""
+"""DataFlow API composition root."""
 
-import os
+import logging
+import time
+from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
+
+from dataflow.infrastructure.logging import configure_logging
+from dataflow.infrastructure.readiness import database_ready
+from dataflow.infrastructure.settings import get_settings
+from dataflow.presentation.errors import error_response, install_error_handlers
 from fastapi.responses import JSONResponse
 
-from dataflow.infrastructure.readiness import readiness
+configure_logging(get_settings().log_level)
+logger = logging.getLogger("dataflow.http")
+app = FastAPI(title="DataFlow API", version="0.2.0")
+install_error_handlers(app)
 
-app = FastAPI(
-    title="DataFlow API",
-    summary="Data ingestion and pipeline operations",
-    version="0.1.0",
-)
+
+@app.middleware("http")
+async def request_context(request: Request, call_next: object) -> Response:
+    from collections.abc import Awaitable, Callable
+    from typing import cast
+
+    next_handler = cast(Callable[[Request], Awaitable[Response]], call_next)
+    supplied = request.headers.get("X-Request-ID", "")
+    valid = (
+        0 < len(supplied) <= 64
+        and supplied.isascii()
+        and all(char.isalnum() or char in "-_." for char in supplied)
+    )
+    request.state.request_id = supplied if valid else str(uuid4())
+    start = time.perf_counter()
+    try:
+        response = await next_handler(request)
+    except Exception as exc:
+        logger.error("request failed", extra={"error_type": type(exc).__name__})
+        response = error_response(request, 500, "internal_error", "An unexpected error occurred")
+    response.headers["X-Request-ID"] = request.state.request_id
+    logger.info(
+        "http request",
+        extra={
+            "request_id": request.state.request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status_code": response.status_code,
+            "duration_ms": round((time.perf_counter() - start) * 1000, 2),
+        },
+    )
+    return response
 
 
 @app.get("/health", tags=["operations"])
 async def health_check() -> dict[str, str]:
-    """Report that the API process is responsive."""
     return {"status": "ok"}
 
 
 @app.get("/ready", tags=["operations"])
 async def readiness_check() -> JSONResponse:
-    """Report whether configured dependencies are reachable."""
-    status_code, body = await readiness(os.environ.get("DATAFLOW_DATABASE_URL"))
-    return JSONResponse(status_code=status_code, content=body)
+    status, body = await database_ready()
+    return JSONResponse(status_code=status, content=body)

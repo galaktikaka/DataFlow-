@@ -50,9 +50,12 @@ services:
 
   api-full:
     <<: *api
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn dataflow.api.main:app --host 0.0.0.0 --port 8000"]
     profiles: [full]
     environment:
-      DATAFLOW_DATABASE_URL: postgresql://dataflow:${POSTGRES_PASSWORD:-dataflow_local}@db:5432/dataflow
+      DATAFLOW_DATABASE_URL: postgresql+asyncpg://dataflow:${POSTGRES_PASSWORD:-dataflow_local}@db:5432/dataflow
+      DATAFLOW_JWT_SECRET: ${DATAFLOW_JWT_SECRET:-}
+      DATAFLOW_CREDENTIAL_ENCRYPTION_KEY: ${DATAFLOW_CREDENTIAL_ENCRYPTION_KEY:-}
     ports:
       - "127.0.0.1:${DATAFLOW_API_PORT:-8000}:8000"
     depends_on:

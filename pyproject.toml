@@ -4,22 +4,31 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dataflow-portfolio"
-version = "0.1.0"
-description = "A portfolio project for reliable data ingestion and pipeline operations."
+version = "0.2.0"
+description = "DataFlow pipeline management API"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
   "fastapi==0.115.6",
   "uvicorn[standard]==0.34.0",
+  "sqlalchemy[asyncio]==2.0.36",
   "asyncpg==0.30.0",
+  "alembic==1.14.0",
+  "pydantic==2.10.4",
+  "pydantic-settings==2.7.0",
+  "PyJWT==2.10.1",
+  "pwdlib[argon2]==0.2.1",
+  "cryptography==44.0.0",
+  "httpx==0.28.1",
+  "email-validator==2.2.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "httpx==0.28.1",
   "mypy==1.14.1",
   "pre-commit==4.0.1",
   "pytest==8.3.4",
+  "pytest-asyncio==0.25.0",
   "pytest-cov==6.0.0",
   "ruff==0.8.4",
 ]
@@ -30,6 +39,7 @@ packages = ["src/dataflow"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 100
@@ -45,5 +55,5 @@ mypy_path = "src"
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["asyncpg"]
+module = ["asyncpg", "asyncpg.*"]
 ignore_missing_imports = true

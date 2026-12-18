@@ -1,0 +1,17 @@
+.git
+.venv
+.env
+.env.*
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+node_modules
+dist
+coverage
+
+# Local generated datasets must not enter image build contexts
+data/*.ndjson
+data/*.jsonl
+data/*.csv

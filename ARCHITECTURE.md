@@ -1,27 +1,31 @@
-# Architecture
+# System architecture
 
-## Current foundation
+DataFlow is a modular monolith. HTTP adapters call application use cases through injected ports. Domain rules have no dependency on FastAPI or SQLAlchemy. Infrastructure implements PostgreSQL repositories, security capabilities and source connectors.
 
-The repository starts as a Python modular monolith. FastAPI is the HTTP adapter; the initial health route is intentionally small and does not depend on a database. Product behavior and connector boundaries will be added when the MVP requirements are agreed.
+## Design documents
 
-```text
-HTTP client -> FastAPI API -> (future application use cases) -> (future adapters)
-                                                       PostgreSQL / worker / sources
-```
+- [C4 views](docs/architecture/c4.md)
+- [Physical data model](docs/architecture/data-model.md)
+- [Backend boundaries](docs/architecture/backend-core.md)
+- [API contracts](docs/architecture/api-contracts.md)
+- [Product requirements](docs/product/prd.md)
 
-## Boundaries
+## Module ownership
 
-- `dataflow.api`: HTTP routing and API composition.
-- Future application modules: use cases and orchestration, independent of HTTP.
-- Future domain modules: pipeline and run concepts, without framework imports.
-- Future infrastructure adapters: persistence, source connectors, and job execution.
+| Module | Responsibility |
+| --- | --- |
+| domain | Rules, roles, immutable values and errors |
+| application | Use cases and dependency ports |
+| infrastructure | PostgreSQL, migrations, security and source adapters |
+| presentation | HTTP routes, validation and error mapping |
+| api | Composition root, middleware and health |
+| web | Status page and health proxy |
 
-The future modules are architectural boundaries, not empty directories; create them alongside real functionality.
+## Decisions
 
-## Runtime shape
-
-The first version uses one API process. Data processing is expected to run in a separate worker process if confirmed by the product design. PostgreSQL, a queue, and a web dashboard are not part of this foundation commit.
-
-## Decision records
-
-- [ADR 0001: Start with a modular monolith](docs/adr/0001-modular-monolith.md)
+- [Modular monolith](docs/adr/0001-modular-monolith.md)
+- [Foundation stack](docs/adr/0002-foundation-stack.md)
+- [Health contract](docs/adr/0003-health-contract.md)
+- [Module boundaries](docs/adr/0004-module-boundaries.md)
+- [Identity and workspace security](docs/adr/0005-backend-security.md)
+- [Durable run requests](docs/adr/0006-run-idempotency.md)

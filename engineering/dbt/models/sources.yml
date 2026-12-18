@@ -1,0 +1,15 @@
+version: 2
+sources:
+  - name: silver
+    schema: dataflow
+    tables:
+      - name: silver_events
+models:
+  - name: stg_events
+    columns:
+      - name: event_id
+        data_tests: [not_null]
+      - name: workspace_id
+        data_tests: [not_null]
+      - name: source_version
+        data_tests: [not_null]

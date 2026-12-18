@@ -1,0 +1,71 @@
+name: Data Engineering integration
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "engineering/**"
+      - "src/**"
+      - "alembic/**"
+      - "compose.engineering.yml"
+      - "docker-compose.yml"
+      - ".github/workflows/engineering.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATAFLOW_POSTGRES_HOSTS: db
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked --extra dev
+      - name: Configure disposable local credentials
+        run: |
+          echo "DATAFLOW_JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "DATAFLOW_CREDENTIAL_ENCRYPTION_KEY=$(python -c 'import base64,os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" >> "$GITHUB_ENV"
+      - name: Start engineering stack
+        run: |
+          docker compose -f docker-compose.yml -f compose.engineering.yml --profile full --profile engineering up --build -d
+          curl --fail --retry 60 --retry-delay 5 --retry-all-errors http://127.0.0.1:8000/ready
+          curl --fail --retry 60 --retry-delay 5 --retry-all-errors --user dataflow:dataflow_local http://127.0.0.1:8080/api/v1/dags/dataflow_ecommerce
+      - name: Generate synthetic events
+        run: PYTHONPATH=engineering uv run python -m dataflow_etl.generator --count 10000 --seed 42 --output data/demo.ndjson
+      - name: Verify API through Airflow and dbt
+        env:
+          DATAFLOW_E2E_TESTS: "1"
+          DATAFLOW_TEST_API_URL: http://127.0.0.1:8000
+          DATAFLOW_TEST_SAMPLE_PATH: demo.ndjson
+        run: PYTHONPATH=engineering uv run pytest engineering/tests/test_live_api.py -v
+      - name: Verify service replay and Kafka acknowledgement
+        run: |
+          dc() { docker compose -f docker-compose.yml -f compose.engineering.yml --profile full --profile engineering "$@"; }
+          dc exec -T db createdb -U dataflow dataflow_test
+          dc run --rm --no-deps -e DATAFLOW_DATABASE_URL=postgresql+asyncpg://dataflow:dataflow_local@db:5432/dataflow_test api-full alembic upgrade head
+          dc exec -T airflow-scheduler python -c 'import boto3,os; boto3.client("s3",endpoint_url=os.environ["DATAFLOW_S3_ENDPOINT"],aws_access_key_id=os.environ["DATAFLOW_S3_ACCESS_KEY"],aws_secret_access_key=os.environ["DATAFLOW_S3_SECRET_KEY"],region_name="us-east-1").create_bucket(Bucket="dataflow-test-bronze")'
+          dc run --rm --no-deps -v "$PWD/engineering/tests:/opt/dataflow/tests:ro" \
+            -e DATAFLOW_ENGINEERING_TESTS=1 \
+            -e DATAFLOW_TEST_METADATA_DSN=postgresql://dataflow:dataflow_local@db:5432/dataflow_test \
+            -e DATAFLOW_TEST_CLICKHOUSE_URL=http://clickhouse:8123 \
+            -e DATAFLOW_TEST_CLICKHOUSE_USER=dataflow \
+            -e DATAFLOW_TEST_CLICKHOUSE_PASSWORD=dataflow_local \
+            -e DATAFLOW_TEST_S3_ENDPOINT=http://minio:9000 \
+            -e DATAFLOW_TEST_S3_ACCESS_KEY=dataflow_local \
+            -e DATAFLOW_TEST_S3_SECRET_KEY=dataflow_local_secret \
+            -e DATAFLOW_TEST_S3_BUCKET=dataflow-test-bronze \
+            -e DATAFLOW_TEST_KAFKA_BOOTSTRAP=kafka:9092 \
+            airflow-scheduler python -m pytest /opt/dataflow/tests/test_live_services.py -v
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f compose.engineering.yml --profile full --profile engineering logs --tail 150
+      - name: Stop disposable stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f compose.engineering.yml --profile full --profile engineering down

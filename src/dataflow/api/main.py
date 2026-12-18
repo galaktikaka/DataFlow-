@@ -12,6 +12,7 @@ from dataflow.infrastructure.settings import get_settings
 from dataflow.presentation.auth import router as auth_router
 from dataflow.presentation.errors import error_response, install_error_handlers
 from dataflow.presentation.pipelines import router as pipelines_router
+from dataflow.presentation.runs import router as runs_router
 from dataflow.presentation.sources import router as sources_router
 from dataflow.presentation.users import router as users_router
 from dataflow.presentation.workspaces import router as workspaces_router
@@ -25,6 +26,7 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(sources_router)
 app.include_router(pipelines_router)
+app.include_router(runs_router)
 app.include_router(workspaces_router)
 
 

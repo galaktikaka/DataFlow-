@@ -5,6 +5,8 @@ from typing import Protocol
 
 class SourceConnector(Protocol):
     kind: str
+    config_fields: frozenset[str]
+    credential_fields: frozenset[str]
 
     async def validate(self, config: dict[str, object], credentials: dict[str, object]) -> None: ...
     async def preview(

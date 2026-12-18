@@ -58,3 +58,7 @@ Verify the disposable stack, migrations, live service tests and API-to-dbt execu
 ## CI repair DF-034
 
 The reported CI failure occurred while pulling the MinIO Docker Hub image. The local fix builds a pinned upstream MinIO release and masks generated CI keys. Compose configuration is validated. Docker image build and remote CI remain unverified in this environment.
+
+## CodeQL repair DF-035
+
+The two reported high-severity insecure-protocol alerts concern the REST TLS contexts in the API and worker. Both now require TLS 1.2 or newer. Local Ruff, mypy and pytest passed with 52 passed and 4 skipped. CodeQL reanalysis is pending.

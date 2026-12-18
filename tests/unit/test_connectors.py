@@ -1,3 +1,4 @@
+import ssl
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +48,7 @@ class ConnectorTests(unittest.IsolatedAsyncioTestCase):
             result = await RestConnector().preview({"url": "https://example.com/data"}, {}, 1)
             self.assertEqual(result, [{"id": 1}])
             connect.assert_called_once_with(("8.8.8.8", 443), timeout=5)
+            self.assertEqual(tls.return_value.minimum_version, ssl.TLSVersion.TLSv1_2)
             tls.return_value.wrap_socket.assert_called_once_with(
                 connect.return_value, server_hostname="example.com"
             )

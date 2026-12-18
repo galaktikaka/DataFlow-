@@ -121,7 +121,9 @@ def rest_rows(
         raise ValueError("Invalid REST credentials")
     raw = socket.create_connection((sorted(ips)[0], 443), timeout=30)
     try:
-        secured = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+        tls = ssl.create_default_context()
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
+        secured = tls.wrap_socket(raw, server_hostname=host)
     except BaseException:
         raw.close()
         raise

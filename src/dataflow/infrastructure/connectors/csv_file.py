@@ -11,6 +11,8 @@ from dataflow.domain.errors import InvalidInput, Unavailable
 
 class CsvConnector:
     kind = "csv"
+    config_fields = frozenset({"path"})
+    credential_fields = frozenset({})
 
     def __init__(self, root: str) -> None:
         self.root = Path(root).resolve()

@@ -45,6 +45,8 @@ def json_value(value: object) -> object:
 
 class PostgresConnector:
     kind = "postgres"
+    config_fields = frozenset({"host", "port", "database", "table", "columns", "tls"})
+    credential_fields = frozenset({"user", "password"})
 
     def __init__(self, allowed_hosts: set[str]) -> None:
         self.allowed_hosts = {host.lower() for host in allowed_hosts}

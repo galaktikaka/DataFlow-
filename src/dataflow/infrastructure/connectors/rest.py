@@ -16,6 +16,8 @@ MAX_BYTES = 1_048_576
 
 class RestConnector:
     kind = "rest"
+    config_fields = frozenset({"url"})
+    credential_fields = frozenset({"authorization", "x-api-key"})
 
     def _fetch(self, config: dict[str, object], credentials: dict[str, object]) -> object:
         url = config.get("url")

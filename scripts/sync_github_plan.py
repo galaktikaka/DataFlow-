@@ -25,9 +25,15 @@ def pages(endpoint: str) -> list[dict[str, Any]]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="Create missing GitHub items")
-    parser.add_argument("--plan", choices=("foundation", "backend"), default="foundation")
+    parser.add_argument(
+        "--plan", choices=("foundation", "backend", "engineering"), default="foundation"
+    )
     args = parser.parse_args()
-    plan_file = PLAN if args.plan == "foundation" else PLAN.with_name("github-backend-issues.json")
+    plan_file = {
+        "foundation": PLAN,
+        "backend": PLAN.with_name("github-backend-issues.json"),
+        "engineering": PLAN.with_name("github-engineering-issues.json"),
+    }[args.plan]
     plan = json.loads(plan_file.read_text(encoding="utf-8"))
     repository = plan["repository"]
     if not args.apply:

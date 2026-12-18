@@ -1,0 +1,102 @@
+{
+  "repository": "galaktikaka/DataFlow-",
+  "milestone": "Data Engineering",
+  "issues": [
+    {
+      "id": "DF-022",
+      "title": "E-commerce data contracts",
+      "branch": "feature/DF-022-data-contracts",
+      "goal": "Version and validate synthetic e-commerce events.",
+      "acceptance": "- Deterministic generation and contract validation pass.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-023",
+      "title": "Ingestion engine",
+      "branch": "feature/DF-023-ingestion-engine",
+      "goal": "Process source batches with checkpoints and dead letters.",
+      "acceptance": "- Replays preserve logical keys and failures do not advance checkpoints.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-024",
+      "title": "Airflow and analytics platform",
+      "branch": "feature/DF-024-airflow-platform",
+      "goal": "Orchestrate ingestion and build ClickHouse marts with dbt.",
+      "acceptance": "- Compose resolves and the DAG builds all seven marts on a disposable stack.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-025",
+      "title": "Engineering API",
+      "branch": "feature/DF-025-engineering-api",
+      "goal": "Dispatch workspace runs and expose scoped lineage and analytics.",
+      "acceptance": "- Authorized dispatch is idempotent and cross-workspace access is denied.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-026",
+      "title": "Integration verification",
+      "branch": "test/DF-026-lineage-and-integration-tests",
+      "goal": "Verify real-service recovery and adapter behavior.",
+      "acceptance": "- Disposable PostgreSQL, MinIO, ClickHouse and Kafka tests pass.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-028",
+      "title": "Demo source seeding",
+      "branch": "feature/DF-028-demo-source-seeding",
+      "goal": "Seed synthetic events into local sources.",
+      "acceptance": "- Seeded data validates and repeated PostgreSQL loads preserve versions.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-029",
+      "title": "End-to-end API verification",
+      "branch": "test/DF-029-end-to-end-api",
+      "goal": "Exercise full and incremental runs through the API.",
+      "acceptance": "- Airflow runs succeed and Gold and lineage are available.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-030",
+      "title": "Worker source security",
+      "branch": "fix/DF-030-worker-source-security",
+      "goal": "Pin REST connections to validated public addresses.",
+      "acceptance": "- Unsafe URLs, private DNS and SQL identifiers are rejected.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-031",
+      "title": "Local platform startup",
+      "branch": "fix/DF-031-local-platform-startup",
+      "goal": "Enable local DAGs and exclude generated datasets from builds.",
+      "acceptance": "- Compose resolves and newly created DAGs are active.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-032",
+      "title": "Integration workflow",
+      "branch": "ci/DF-032-engineering-integration",
+      "goal": "Run disposable infrastructure checks in CI.",
+      "acceptance": "- The GitHub workflow passes its live service and API checks.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    },
+    {
+      "id": "DF-033",
+      "title": "PostgreSQL source projection",
+      "branch": "fix/DF-033-postgres-projection",
+      "goal": "Honor source column selection and index the demo watermark.",
+      "acceptance": "- Reject unsafe columns and require cursor fields.",
+      "tests": "Run source security tests and disposable PostgreSQL integration checks."
+    },
+    {
+      "id": "DF-027",
+      "title": "Data Engineering handbook",
+      "branch": "docs/DF-027-data-engineering-handbook",
+      "goal": "Document data flow, local operation and interview topics.",
+      "acceptance": "- Runbook and architecture describe actual guarantees and limitations.",
+      "tests": "Run make backend-check and the disposable engineering integration workflow."
+    }
+  ]
+}

@@ -63,3 +63,17 @@ Source creation validates connectivity and a bounded preview where applicable. P
 ## Errors
 
 Errors have the shape `{"error":{"code":"...","message":"...","request_id":"..."}}`. Responses include `X-Request-ID`. A valid supplied ID is preserved. Validation failures omit submitted values. Common statuses are 401, 403, 404, 409, 422 and 503.
+
+## Optional Data Engineering API
+
+These endpoints require the engineering profile. All paths are under `/api/v1/workspaces/{workspace}`.
+
+| Method | Path | Input | Access |
+| --- | --- | --- | --- |
+| POST | /runs/{run}/execute | mode, optional batch_size, start, end, max_seconds | writer |
+| GET | /runs/{run}/lineage | limit, offset | reader |
+| GET | /analytics/{metric} | pipeline_id, limit, offset | reader |
+
+Execution returns the run ID and deterministic Airflow DAG run ID. Repeating the same options reuses the request. Changing options returns 409. Modes are full, incremental, backfill and stream. Backfill requires timezone-aware start and end. Stream requires a Kafka source. Metrics are sales, revenue, average_order, conversion, returns, activity and popularity. Analytics and lineage return items, limit and offset.
+
+With the engineering profile enabled, additional source kinds are JSON with a relative path, S3 with a workspace-relative key and Kafka with a logical topic. See the [runbook](../data-engineering/local-runbook.md).

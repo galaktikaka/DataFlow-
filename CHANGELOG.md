@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add opt-in Airflow, Kafka, MinIO and ClickHouse infrastructure with dbt e-commerce marts.
+- Add versioned ingestion, checkpointing, dead letters, lineage and scoped analytics APIs.
+- Add deterministic demo data, service integration tests and Data Engineering documentation.
+
 - Add workspace-scoped identity, RBAC, data source, pipeline and run management APIs.
 - Add PostgreSQL, HTTPS and CSV source previews with encrypted credentials.
 - Add transactional audit records and idempotent queued run requests.

@@ -29,3 +29,7 @@ DataFlow is a modular monolith. HTTP adapters call application use cases through
 - [Module boundaries](docs/adr/0004-module-boundaries.md)
 - [Identity and workspace security](docs/adr/0005-backend-security.md)
 - [Durable run requests](docs/adr/0006-run-idempotency.md)
+
+## Data Engineering
+
+Airflow owns task orchestration. The Python ingestion adapter writes Bronze to MinIO and Silver to ClickHouse. dbt builds Gold models, and the backend exposes workspace-scoped analytics. See [Data Flow](docs/data-engineering/data-flow.md), [ADR 0007](docs/adr/0007-medallion-airflow.md) and [ADR 0008](docs/adr/0008-event-contract.md).

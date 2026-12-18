@@ -1,6 +1,6 @@
 # DataFlow
 
-DataFlow manages data sources, pipeline definitions and run requests. The backend implements identity, workspace RBAC, encrypted source credentials and audit history. Run requests are durable records. An ETL worker is not implemented.
+DataFlow manages data sources, pipeline definitions and run requests. The backend implements identity, workspace RBAC, encrypted source credentials and audit history. The optional Data Engineering profile dispatches runs to Airflow, writes Medallion layers and exposes dbt analytics through the API.
 
 ## Start with Docker
 
@@ -37,4 +37,7 @@ make check
 - [Roadmap](ROADMAP.md)
 - [Progress](PROGRESS.md)
 - [Git workflow](docs/git-workflow.md)
+- [Data Engineering runbook](docs/data-engineering/local-runbook.md)
+- [Data flow and consistency](docs/data-engineering/data-flow.md)
+- [Data Engineering interview preparation](docs/interview/data-engineering.md)
 - [Backend interview preparation](docs/interview/backend-architecture.md)

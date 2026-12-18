@@ -132,3 +132,21 @@ audit_logs = sa.Table(
 for table in (memberships, sources, pipelines, runs, audit_logs):
     sa.Index(f"ix_{table.name}_workspace", table.c.workspace_id)
 sa.Index("ix_refresh_tokens_family", refresh_tokens.c.family_id)
+
+
+etl_checkpoints = sa.Table(
+    "etl_checkpoints",
+    metadata,
+    reference("workspace_id", "workspaces.id"),
+    sa.Column("pipeline_id", UUID(as_uuid=True), nullable=False),
+    sa.Column("cursor", JSONB, nullable=False),
+    sa.Column(
+        "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+    ),
+    sa.PrimaryKeyConstraint("workspace_id", "pipeline_id"),
+    sa.ForeignKeyConstraint(
+        ["workspace_id", "pipeline_id"],
+        ["pipelines.workspace_id", "pipelines.id"],
+        ondelete="CASCADE",
+    ),
+)

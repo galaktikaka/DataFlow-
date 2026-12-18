@@ -56,6 +56,10 @@ services:
       DATAFLOW_DATABASE_URL: postgresql+asyncpg://dataflow:${POSTGRES_PASSWORD:-dataflow_local}@db:5432/dataflow
       DATAFLOW_JWT_SECRET: ${DATAFLOW_JWT_SECRET:-}
       DATAFLOW_CREDENTIAL_ENCRYPTION_KEY: ${DATAFLOW_CREDENTIAL_ENCRYPTION_KEY:-}
+      DATAFLOW_POSTGRES_HOSTS: ${DATAFLOW_POSTGRES_HOSTS:-}
+      DATAFLOW_CSV_ROOT: /data/sources
+    volumes:
+      - ./data:/data/sources:ro
     ports:
       - "127.0.0.1:${DATAFLOW_API_PORT:-8000}:8000"
     depends_on:

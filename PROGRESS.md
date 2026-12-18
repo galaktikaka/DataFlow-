@@ -18,6 +18,14 @@ DF-010 through DF-019 are implemented on stacked local task branches. See the [t
 - Docker socket access is denied in the agent environment. Full startup and live migration verification remain pending on the user's machine.
 - The last push attempt failed on GitHub DNS. The provided login transcript shows the browser login was interrupted. Publication and PR creation remain pending.
 
+## Governance follow-up
+
+DF-020 is in progress on `chore/DF-020-engineering-governance`, based on the unmerged Backend Core stack. Task records, PR drafts, issue planning and locked release checks are updated. The latest backend fix before this task is `1bd607e`.
+
+The user reported healthy API and PostgreSQL containers and a successful GitHub login on the Mac. The agent environment still reports an invalid GitHub token, DNS failure and denied Docker socket access. No remote publication was verified.
+
+Reproduce local checks with `make backend-check`, `make compose-check` and `make frontend-check`. Run the PostgreSQL integration suite as described in the local development runbook.
+
 ## Acceptance
 
 Run the supported Python checks, disposable PostgreSQL migration round trip and integration suite, both Compose profiles and CI before accepting this phase. The original worktree with pre-existing changes was preserved separately. Publish the task branches and open draft PRs in dependency order once GitHub access is available.

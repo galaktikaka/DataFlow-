@@ -1,4 +1,4 @@
-"""Create missing Phase 1 milestones and issues using the GitHub CLI."""
+"""Create missing project milestones and issues using the GitHub CLI."""
 
 import argparse
 import json
@@ -25,8 +25,10 @@ def pages(endpoint: str) -> list[dict[str, Any]]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="Create missing GitHub items")
+    parser.add_argument("--plan", choices=("foundation", "backend"), default="foundation")
     args = parser.parse_args()
-    plan = json.loads(PLAN.read_text(encoding="utf-8"))
+    plan_file = PLAN if args.plan == "foundation" else PLAN.with_name("github-backend-issues.json")
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
     repository = plan["repository"]
     if not args.apply:
         print(f"Repository: {repository}")
@@ -57,7 +59,7 @@ def main() -> None:
             "-f",
             f"title={plan['milestone']}",
             "-f",
-            "description=System design and runnable project foundation",
+            f"description={plan['milestone']} development tasks",
         )
     for issue in plan["issues"]:
         prefix = f"{issue['id']} "

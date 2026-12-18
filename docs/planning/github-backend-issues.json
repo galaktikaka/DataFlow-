@@ -1,0 +1,86 @@
+{
+  "repository": "galaktikaka/DataFlow-",
+  "milestone": "Backend Core",
+  "issues": [
+    {
+      "id": "DF-010",
+      "title": "API and persistence foundation",
+      "branch": "feature/DF-010-api-persistence",
+      "goal": "Provide a versioned backend foundation with reproducible PostgreSQL schema changes.",
+      "acceptance": "- Migrations apply and downgrade on a disposable PostgreSQL database.\n- Health and readiness endpoints report their actual state.\n- Request validation does not echo secrets.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-011",
+      "title": "Authentication",
+      "branch": "feature/DF-011-authentication",
+      "goal": "Register users and issue short-lived access tokens with single-use refresh tokens.",
+      "acceptance": "- Passwords are hashed with Argon2 off the event loop.\n- JWT validation checks issuer, expiry and token type.\n- Refresh rotation serializes on the family row. Reuse revokes the family.\n- Registration handles concurrent duplicate emails.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-012",
+      "title": "Authorization",
+      "branch": "feature/DF-012-authorization",
+      "goal": "Enforce workspace membership and role permissions on the server.",
+      "acceptance": "- Owners and admins can manage members.\n- Editors can write workspace resources. Viewers can read them.\n- Non-members receive a not-found response for workspace resources.\n- Role policy and cross-workspace denial have unit tests.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-013",
+      "title": "Users",
+      "branch": "feature/DF-013-users",
+      "goal": "Allow authenticated users to view and update their display name.",
+      "acceptance": "- The profile response excludes password hashes.\n- Only the current user can update their profile.\n- Blank names are rejected and profile changes are persisted.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-014",
+      "title": "Workspaces",
+      "branch": "feature/DF-014-workspaces",
+      "goal": "Create workspaces with an owner membership and manage registered members.",
+      "acceptance": "- Workspace and owner membership are committed together.\n- Users only list their own workspaces.\n- Owners and admins manage membership. Only owners grant admin access.\n- Duplicate memberships return a conflict.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-015",
+      "title": "Connectors",
+      "branch": "feature/DF-015-connectors",
+      "goal": "Provide an extensible, read-only source validation and preview interface.",
+      "acceptance": "- CSV reads bounded rows inside a configured root.\n- PostgreSQL uses read-only transactions and an explicit host allowlist.\n- HTTPS validates public addresses, pins the connection to a checked address and rejects redirects.\n- Credentials are separate from source configuration. Preview limits are enforced.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-016",
+      "title": "Data sources",
+      "branch": "feature/DF-016-data-sources",
+      "goal": "Manage workspace-scoped source definitions and preview them safely.",
+      "acceptance": "- Only editors and above can create sources.\n- Source configurations accept only connector-declared fields.\n- Credentials are encrypted before storage and are absent from responses.\n- Lists are paginated and filterable by connector kind.\n- Previews require workspace membership and are limited to 100 rows.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-017",
+      "title": "Pipelines",
+      "branch": "feature/DF-017-pipelines",
+      "goal": "Persist workspace-scoped pipeline definitions linked to a source.",
+      "acceptance": "- Editors can create a named pipeline for a source in the same workspace.\n- Members can list and read definitions with bounded pagination.\n- Database constraints reject cross-workspace source references.\n- Pipeline definitions describe configuration only and do not execute ETL.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-018",
+      "title": "Pipeline runs",
+      "branch": "feature/DF-018-pipeline-runs",
+      "goal": "Record and manage queued run requests with safe retries.",
+      "acceptance": "- A run request requires an Idempotency-Key and a workspace-local pipeline.\n- Concurrent requests with the same key and payload return the same record.\n- Reusing a key for another pipeline or actor returns a conflict.\n- Members can inspect paginated run history. Editors can cancel queued runs.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    },
+    {
+      "id": "DF-019",
+      "title": "Audit logs",
+      "branch": "feature/DF-019-audit-logs",
+      "goal": "Record workspace mutations in the same PostgreSQL transaction as the mutation.",
+      "acceptance": "- Workspace creation, membership changes, source and pipeline creation, and run creation or cancellation have audit entries.\n- Replayed run requests do not create duplicate audit entries.\n- Only workspace managers can read paginated audit history.\n- Entries contain identifiers and request IDs without credentials or request bodies.",
+      "tests": "Run make backend-check and PostgreSQL integration tests."
+    }
+  ]
+}

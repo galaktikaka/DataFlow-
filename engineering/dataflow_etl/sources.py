@@ -2,15 +2,17 @@
 
 import asyncio
 import csv
+import http.client
+import ipaddress
 import json
 import re
+import socket
+import ssl
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import UUID
-
-import httpx
 
 from dataflow_etl.engine import Batch, Cursor, row_cursor
 
@@ -77,16 +79,51 @@ def ordered_batches(
 def rest_rows(
     url: str, allowed_hosts: set[str], headers: dict[str, str]
 ) -> Iterator[dict[str, object]]:
-    parsed = urlsplit(url)
-    if parsed.scheme != "https" or parsed.hostname not in allowed_hosts or parsed.username:
-        raise ValueError("REST endpoint must be HTTPS and explicitly allowlisted")
-    with httpx.stream("GET", url, headers=headers, timeout=30, follow_redirects=False) as response:
-        response.raise_for_status()
-        content = bytearray()
-        for chunk in response.iter_bytes():
-            content.extend(chunk)
-            if len(content) > 16 * 1024 * 1024:
-                raise ValueError("REST response exceeds 16 MiB")
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Invalid REST URL") from exc
+    if (
+        parsed.scheme != "https"
+        or host not in allowed_hosts
+        or not host
+        or port not in (None, 443)
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+        or any(c in url for c in "\r\n")
+    ):
+        raise ValueError("REST endpoint must be an allowlisted HTTPS URL")
+    addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    ips = {entry[4][0] for entry in addresses}
+    if not ips or any(not ipaddress.ip_address(ip).is_global for ip in ips):
+        raise ValueError("REST endpoint must resolve to public addresses")
+    if any(
+        key.lower() not in {"authorization", "x-api-key"} or "\r" in value or "\n" in value
+        for key, value in headers.items()
+    ):
+        raise ValueError("Invalid REST credentials")
+    raw = socket.create_connection((sorted(ips)[0], 443), timeout=30)
+    try:
+        secured = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+    except BaseException:
+        raw.close()
+        raise
+    connection = http.client.HTTPConnection(host, timeout=30)
+    connection.sock = secured
+    try:
+        connection.request("GET", parsed.path or "/", headers={**headers, "Host": host})
+        response = connection.getresponse()
+        if not 200 <= response.status < 300:
+            raise ValueError("REST source returned an unsuccessful status")
+        content = response.read(16 * 1024 * 1024 + 1)
+        if len(content) > 16 * 1024 * 1024:
+            raise ValueError("REST response exceeds 16 MiB")
+    finally:
+        connection.close()
     rows = json.loads(content)
     if isinstance(rows, dict):
         rows = rows.get("items")
